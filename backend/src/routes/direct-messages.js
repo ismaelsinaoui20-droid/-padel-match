@@ -4,11 +4,17 @@ const { requireAuth, isAdminUser } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Chat privé autorisé avec l'admin, un joueur enregistré, un membre d'un de ses groupes,
+// ou quelqu'un avec qui on a déjà échangé (les groupes sont effacés à chaque cycle).
 async function canChat(userId, otherId) {
+  if (userId === otherId) return false;
   if (await isAdminUser(userId)) return true;
   if (await isAdminUser(otherId)) return true;
 
-  const rel = await prisma.savedPlayer.findFirst({
+  const me = await prisma.user.findUnique({ where: { id: userId } });
+  if (!me || me.isBanned) return false;
+
+  const saved = await prisma.savedPlayer.findFirst({
     where: {
       OR: [
         { userId, savedUserId: otherId },
@@ -16,7 +22,24 @@ async function canChat(userId, otherId) {
       ],
     },
   });
-  return Boolean(rel);
+  if (saved) return true;
+
+  const sharedGroup = await prisma.matchGroup.findFirst({
+    where: {
+      AND: [{ members: { some: { userId } } }, { members: { some: { userId: otherId } } }],
+    },
+  });
+  if (sharedGroup) return true;
+
+  const history = await prisma.directMessage.findFirst({
+    where: {
+      OR: [
+        { senderId: userId, recipientId: otherId },
+        { senderId: otherId, recipientId: userId },
+      ],
+    },
+  });
+  return Boolean(history);
 }
 
 router.get('/unread-count', requireAuth, async (req, res) => {
@@ -61,7 +84,7 @@ router.get('/conversations', requireAuth, async (req, res) => {
 router.get('/:userId', requireAuth, async (req, res) => {
   const otherId = req.params.userId;
   if (!(await canChat(req.userId, otherId))) {
-    return res.status(403).json({ error: 'You must save this player before chatting' });
+    return res.status(403).json({ error: 'You cannot chat with this player' });
   }
 
   const messages = await prisma.directMessage.findMany({

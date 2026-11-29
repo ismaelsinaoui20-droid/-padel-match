@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -51,8 +51,24 @@ function formatClock(iso: string) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** Icône d'un membre : un appui ouvre la discussion privée avec lui (sauf sur sa propre icône). */
+function AvatarLink({ id, name, size, isMe }: { id: string; name: string; size?: number; isMe: boolean }) {
+  if (isMe) return <Avatar id={id} name={name} size={size} />;
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/dm/[userId]', params: { userId: id, name } })}
+      accessibilityRole="button"
+      accessibilityLabel={`Message privé à ${name}`}
+      hitSlop={4}
+      style={({ pressed }) => pressed && { opacity: 0.7, transform: [{ scale: 0.92 }] }}
+    >
+      <Avatar id={id} name={name} size={size} />
+    </Pressable>
+  );
+}
+
 /** En-tête : date, niveau/région, joueurs et progression Horaire → Terrain → Match. */
-function GroupHeader({ group }: { group: MatchGroup }) {
+function GroupHeader({ group, currentUserId }: { group: MatchGroup; currentUserId: string | undefined }) {
   const theme = useTheme();
   const timeDone = group.status === 'CONFIRMED';
   const courtDone = timeDone && group.courtBooked;
@@ -74,8 +90,8 @@ function GroupHeader({ group }: { group: MatchGroup }) {
         </View>
         <View style={styles.faces}>
           {group.members.map((m, i) => (
-            <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -8, borderRadius: 18, borderWidth: 2, borderColor: '#0B1220' }}>
-              <Avatar id={m.userId} name={m.user.name} size={30} />
+            <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -4, borderRadius: 20, borderWidth: 2, borderColor: '#0B1220' }}>
+              <AvatarLink id={m.userId} name={m.user.name} size={34} isMe={m.userId === currentUserId} />
             </View>
           ))}
         </View>
@@ -419,7 +435,7 @@ export default function ChatScreen() {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.column}>
-        {group && <GroupHeader group={group} />}
+        {group && <GroupHeader group={group} currentUserId={user?.id} />}
         {isTimeConfirmed && group && <ConfirmedBanner group={group} />}
 
         <FlatList
@@ -453,7 +469,7 @@ export default function ChatScreen() {
             const mine = isMe && !isAdminMessage;
             return (
               <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
-                {!isMe && <Avatar id={item.user.id} name={item.user.name} size={30} />}
+                {!isMe && <AvatarLink id={item.user.id} name={item.user.name} size={30} isMe={false} />}
                 <View style={{ maxWidth: '78%', gap: 3, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
                   {!isMe && (
                     <View style={styles.authorRow}>
