@@ -16,6 +16,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import type { Socket } from 'socket.io-client';
 
+import { Avatar } from '@/components/avatar';
 import { NoTranslate } from '@/components/no-translate';
 import { PrimaryButton } from '@/components/primary-button';
 import { fieldStyle } from '@/components/text-field';
@@ -24,34 +25,11 @@ import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type CourtBookingVote, type MatchGroup, type Message, type TimeVote } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatDateLabel } from '@/lib/format-date';
+import { formatClock, formatDateLabel } from '@/lib/format-date';
 import { mergeMessages } from '@/lib/merge-messages';
 import { createChatSocket } from '@/lib/socket';
 
 const TIME_PATTERN = /^([0-1]\d|2[0-3]):([0-5]\d)$/;
-const AVATAR_COLORS = ['#C6FF3D', '#FF7A3D', '#6FD3FF', '#B79CFF', '#FFD166', '#5EEAD4'];
-
-function colorFor(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_COLORS[h % AVATAR_COLORS.length];
-}
-
-function Avatar({ id, name, size = 30 }: { id: string; name: string; size?: number }) {
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colorFor(id), alignItems: 'center', justifyContent: 'center' }}>
-      <ThemedText style={{ color: '#0A1200', fontSize: size * 0.42, lineHeight: size * 0.52, fontWeight: '700' }}>
-        {name.trim().charAt(0).toUpperCase() || '?'}
-      </ThemedText>
-    </View>
-  );
-}
-
-function formatClock(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
 
 /**
  * Icône d'un membre : au survol de la souris elle s'agrandit et affiche son nom ;

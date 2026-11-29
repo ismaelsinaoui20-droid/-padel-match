@@ -1,98 +1,148 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { Card } from '@/components/card';
+import { Avatar } from '@/components/avatar';
 import { NoTranslate } from '@/components/no-translate';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { UnreadBadge } from '@/components/unread-badge';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type Conversation } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { formatClock, formatDayLabel } from '@/lib/format-date';
+
+/** Heure pour un message du jour, date sinon. */
+function formatWhen(iso: string) {
+  const day = formatDayLabel(iso);
+  return day === "Aujourd'hui" ? formatClock(iso) : day;
+}
 
 export default function MessagesScreen() {
   const { token } = useAuth();
   const theme = useTheme();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    if (!token) return;
-    api.getConversations(token).then((res) => {
-      setConversations(res.conversations);
-      setIsLoading(false);
-    });
-  }, [token]);
+  // Rechargé à chaque retour sur la page, pour que les non-lus soient à jour.
+  useFocusEffect(
+    useCallback(() => {
+      if (!token) return;
+      api
+        .getConversations(token)
+        .then((res) => {
+          setConversations(res.conversations);
+          setLoadFailed(false);
+        })
+        .catch(() => setLoadFailed(true))
+        .finally(() => setIsLoading(false));
+    }, [token])
+  );
 
   if (isLoading) {
     return (
-      <ThemedView style={styles.centered}>
+      <View style={styles.centered}>
         <ActivityIndicator color={theme.primary} size="large" />
-      </ThemedView>
+      </View>
     );
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
       <FlatList
         data={conversations}
         keyExtractor={(item) => item.userId}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
-          <ThemedView style={styles.header}>
+          <View style={styles.header}>
             <ThemedText type="title" style={styles.title}>
-              Messages privés
+              Messages{' '}
+              <ThemedText type="serif" style={{ color: theme.primary, fontSize: 44, lineHeight: 46 }}>
+                privés
+              </ThemedText>
             </ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.subtitle}>
               Toutes tes conversations, même celles reçues de joueurs que tu n'as pas enregistrés.
             </ThemedText>
-          </ThemedView>
+          </View>
         }
         ListEmptyComponent={
-          <ThemedText themeColor="textSecondary" style={styles.empty}>
-            Aucune conversation pour le moment.
-          </ThemedText>
+          <View style={styles.empty}>
+            <ThemedText style={{ fontSize: 34 }}>{loadFailed ? '⚠️' : '💬'}</ThemedText>
+            <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
+              {loadFailed
+                ? 'Impossible de charger tes messages pour le moment.'
+                : "Aucune conversation pour le moment. Touche l'icône d'un joueur dans un groupe pour lui écrire."}
+            </ThemedText>
+          </View>
         }
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() =>
-              router.push({ pathname: '/dm/[userId]', params: { userId: item.userId, name: item.name } })
-            }
-          >
-            <Card style={styles.conversationCard}>
-              <ThemedView style={styles.conversationHeaderRow}>
-                <ThemedText type="smallBold"><NoTranslate>{item.name}</NoTranslate></ThemedText>
-                <UnreadBadge count={item.unreadCount} />
-              </ThemedView>
-              <ThemedText themeColor="textSecondary" style={styles.preview} numberOfLines={1}>
-                {item.fromMe ? 'Toi : ' : ''}
-                {item.lastMessage}
-              </ThemedText>
-            </Card>
-          </Pressable>
-        )}
+        renderItem={({ item }) => {
+          const unread = item.unreadCount > 0;
+          return (
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: '/dm/[userId]', params: { userId: item.userId, name: item.name } })
+              }
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.row,
+                unread && styles.rowUnread,
+                pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] },
+              ]}
+            >
+              <Avatar id={item.userId} name={item.name} size={46} />
+              <View style={styles.rowBody}>
+                <View style={styles.rowLine}>
+                  <ThemedText numberOfLines={1} style={styles.name}>
+                    <NoTranslate>{item.name}</NoTranslate>
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" style={[styles.when, unread && { color: theme.primary }]}>
+                    {formatWhen(item.lastMessageAt)}
+                  </ThemedText>
+                </View>
+                <View style={styles.rowLine}>
+                  <ThemedText
+                    numberOfLines={1}
+                    themeColor={unread ? 'text' : 'textSecondary'}
+                    style={[styles.preview, unread && { fontWeight: '600' }]}
+                  >
+                    {item.fromMe ? 'Toi : ' : ''}
+                    {item.lastMessage}
+                  </ThemedText>
+                  <UnreadBadge count={item.unreadCount} />
+                </View>
+              </View>
+            </Pressable>
+          );
+        }}
       />
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.two,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
+  content: { padding: 12, gap: 8, flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  header: { gap: 6, marginTop: 8, marginBottom: 12, paddingHorizontal: 4 },
+  title: { fontSize: 40, lineHeight: 46 },
+  subtitle: { fontSize: 14, lineHeight: 20 },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 20 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: Glass.card,
   },
-  header: { gap: Spacing.one, marginBottom: Spacing.two },
-  title: { fontSize: 26, lineHeight: 32 },
-  subtitle: { fontSize: 14 },
-  empty: { textAlign: 'center', marginTop: Spacing.five },
-  conversationCard: { gap: Spacing.half },
-  conversationHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, backgroundColor: 'transparent' },
-  preview: { fontSize: 13 },
+  rowUnread: { borderColor: 'rgba(198,255,61,0.45)', backgroundColor: 'rgba(198,255,61,0.08)' },
+  rowBody: { flex: 1, minWidth: 0, gap: 2 },
+  rowLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  name: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.4 },
+  when: { fontSize: 12 },
+  preview: { flex: 1, fontSize: 14, lineHeight: 20 },
 });

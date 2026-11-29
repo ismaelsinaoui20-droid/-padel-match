@@ -64,7 +64,7 @@ export default function RootLayout() {
             <Stack.Screen name="chat/[groupId]" options={titled('Groupe')} />
             <Stack.Screen name="saved-players" options={titled('Joueurs enregistrés')} />
             <Stack.Screen name="search-player" options={titled('Rechercher un joueur')} />
-            <Stack.Screen name="messages" options={titled('Messages privés')} />
+            <Stack.Screen name="messages" options={titled('Messages')} />
             <Stack.Screen name="dm/[userId]" options={titled('Discussion privée')} />
           </Stack>
           <BottomNav />
