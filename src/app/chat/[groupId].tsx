@@ -10,6 +10,8 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Socket } from 'socket.io-client';
@@ -51,19 +53,65 @@ function formatClock(iso: string) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Icône d'un membre : un appui ouvre la discussion privée avec lui (sauf sur sa propre icône). */
-function AvatarLink({ id, name, size, isMe }: { id: string; name: string; size?: number; isMe: boolean }) {
-  if (isMe) return <Avatar id={id} name={name} size={size} />;
+/**
+ * Icône d'un membre : au survol de la souris elle s'agrandit et affiche son nom ;
+ * un appui ouvre la discussion privée (sauf sur sa propre icône).
+ */
+function AvatarLink({
+  id,
+  name,
+  size,
+  isMe,
+  tooltip,
+  style,
+  ringStyle,
+}: {
+  id: string;
+  name: string;
+  size?: number;
+  isMe: boolean;
+  /** Position du nom : sous l'icône et calé à droite (en-tête), ou au-dessus et calé à gauche (messages). */
+  tooltip: 'below' | 'above';
+  style?: StyleProp<ViewStyle>;
+  ringStyle?: StyleProp<ViewStyle>;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.spring(scale, { toValue: hovered ? 1.3 : 1, friction: 6, tension: 140, useNativeDriver: true }).start();
+  }, [hovered, scale]);
+
+  function openChat() {
+    setHovered(false);
+    router.push({ pathname: '/dm/[userId]', params: { userId: id, name } });
+  }
+
   return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/dm/[userId]', params: { userId: id, name } })}
-      accessibilityRole="button"
-      accessibilityLabel={`Message privé à ${name}`}
-      hitSlop={4}
-      style={({ pressed }) => pressed && { opacity: 0.7, transform: [{ scale: 0.92 }] }}
-    >
-      <Avatar id={id} name={name} size={size} />
-    </Pressable>
+    <View style={[style, hovered && styles.avatarRaised]}>
+      <Pressable
+        onPress={isMe ? undefined : openChat}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        accessibilityRole={isMe ? undefined : 'button'}
+        accessibilityLabel={isMe ? `${name} (toi)` : `Message privé à ${name}`}
+        style={({ pressed }) => [isMe && styles.avatarSelf, pressed && !isMe && { opacity: 0.7 }]}
+      >
+        <Animated.View style={[ringStyle, { transform: [{ scale }] }]}>
+          <Avatar id={id} name={name} size={size} />
+        </Animated.View>
+      </Pressable>
+      {hovered && (
+        <View style={[styles.tooltipAnchor, tooltip === 'below' ? styles.tooltipBelow : styles.tooltipAbove]}>
+          <View style={styles.tooltip}>
+            <ThemedText numberOfLines={1} style={styles.tooltipText}>
+              <NoTranslate>{name}</NoTranslate>
+              {isMe ? ' (toi)' : ''}
+            </ThemedText>
+          </View>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -90,9 +138,16 @@ function GroupHeader({ group, currentUserId }: { group: MatchGroup; currentUserI
         </View>
         <View style={styles.faces}>
           {group.members.map((m, i) => (
-            <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -4, borderRadius: 20, borderWidth: 2, borderColor: '#0B1220' }}>
-              <AvatarLink id={m.userId} name={m.user.name} size={34} isMe={m.userId === currentUserId} />
-            </View>
+            <AvatarLink
+              key={m.id}
+              id={m.userId}
+              name={m.user.name}
+              size={34}
+              isMe={m.userId === currentUserId}
+              tooltip="below"
+              style={{ marginLeft: i === 0 ? 0 : -4 }}
+              ringStyle={styles.faceRing}
+            />
           ))}
         </View>
       </View>
@@ -469,7 +524,7 @@ export default function ChatScreen() {
             const mine = isMe && !isAdminMessage;
             return (
               <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
-                {!isMe && <AvatarLink id={item.user.id} name={item.user.name} size={30} isMe={false} />}
+                {!isMe && <AvatarLink id={item.user.id} name={item.user.name} size={30} isMe={false} tooltip="above" />}
                 <View style={{ maxWidth: '78%', gap: 3, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
                   {!isMe && (
                     <View style={styles.authorRow}>
@@ -575,9 +630,25 @@ const styles = StyleSheet.create({
     borderColor: Glass.line,
     backgroundColor: Glass.card,
   },
-  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  headerTop: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headerDate: { fontSize: 26, lineHeight: 30, fontWeight: '500', letterSpacing: -1 },
   faces: { flexDirection: 'row', alignItems: 'center' },
+  faceRing: { borderRadius: 20, borderWidth: 2, borderColor: '#0B1220' },
+  avatarRaised: { zIndex: 10 },
+  avatarSelf: { cursor: 'auto' },
+  tooltipAnchor: { position: 'absolute', width: 220, pointerEvents: 'none' },
+  tooltipBelow: { top: '100%', right: 0, marginTop: 8, alignItems: 'flex-end' },
+  tooltipAbove: { bottom: '100%', left: 0, marginBottom: 8, alignItems: 'flex-start' },
+  tooltip: {
+    maxWidth: '100%',
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: '#101828',
+  },
+  tooltipText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   stepper: { flexDirection: 'row', alignItems: 'center' },
   step: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   stepDot: {
