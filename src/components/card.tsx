@@ -19,17 +19,17 @@ export function Card({ style, ...rest }: ViewProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 24,
+    padding: 20,
     ...Platform.select({
-      web: { boxShadow: '0 12px 32px rgba(0,0,0,0.08)' },
+      web: { boxShadow: '0 10px 30px rgba(0,0,0,0.35)' },
       default: {
         shadowColor: '#000',
-        shadowOpacity: 0.08,
+        shadowOpacity: 0.35,
         shadowRadius: 16,
         shadowOffset: { width: 0, height: 8 },
-        elevation: 3,
+        elevation: 4,
       },
     }),
   },

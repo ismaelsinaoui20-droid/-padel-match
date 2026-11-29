@@ -57,7 +57,7 @@ function GroupCard({ group }: { group: MatchGroup }) {
             style={[
               styles.slot,
               { borderColor: theme.border },
-              isFilled && { backgroundColor: theme.primary, borderColor: theme.primary },
+              isFilled && { backgroundColor: theme.primary, borderColor: theme.primary, borderStyle: 'solid' },
             ]}
           >
             <ThemedText
@@ -127,9 +127,15 @@ function GroupCard({ group }: { group: MatchGroup }) {
           </Pressable>
         </Animated.View>
       ) : (
-        <ThemedView style={styles.waitingRow}>
-          <ActivityIndicator color={theme.primary} />
-          <ThemedText themeColor="textSecondary">{filled} / 4 joueurs réunis</ThemedText>
+        <ThemedView style={styles.waitingBlock}>
+          <ThemedView style={[styles.barTrack, { backgroundColor: theme.border }]}>
+            <ThemedView
+              style={[styles.barFill, { width: `${(filled / 4) * 100}%`, backgroundColor: filled === 3 ? theme.accent : theme.primary }]}
+            />
+          </ThemedView>
+          <ThemedText type="smallBold" style={{ color: filled === 3 ? theme.accent : theme.textSecondary }}>
+            {filled === 3 ? '🔥 Plus qu’1 joueur !' : `${filled} / 4 joueurs réunis`}
+          </ThemedText>
         </ThemedView>
       )}
     </Card>
@@ -205,29 +211,25 @@ export default function MatchingScreen() {
         </ThemedText>
 
         <ThemedView style={styles.quickLinks}>
-          <Link href="/account" style={styles.quickLink}>
-            <ThemedText type="link" themeColor="primaryStrong">
-              👤 Mon compte
-            </ThemedText>
-          </Link>
-          <Link href="/messages" style={styles.quickLink}>
-            <ThemedView style={styles.quickLinkRow}>
-              <ThemedText type="link" themeColor="primaryStrong">
-                💬 Messages
-              </ThemedText>
-              <UnreadBadge count={unreadCount} />
-            </ThemedView>
-          </Link>
-          <Link href="/duo" style={styles.quickLink}>
-            <ThemedText type="link" themeColor="primaryStrong">
-              👥 S'inscrire en binôme
-            </ThemedText>
-          </Link>
-          <Link href="/search-player" style={styles.quickLink}>
-            <ThemedText type="link" themeColor="primaryStrong">
-              🔍 Rechercher un joueur
-            </ThemedText>
-          </Link>
+          {[
+            { href: '/account', label: '👤 Compte', badge: 0 },
+            { href: '/messages', label: '💬 Messages', badge: unreadCount },
+            { href: '/duo', label: '👥 Binôme', badge: 0 },
+            { href: '/search-player', label: '🔍 Joueurs', badge: 0 },
+          ].map((item) => (
+            <Pressable
+              key={item.href}
+              onPress={() => router.push(item.href as never)}
+              style={({ pressed }) => [
+                styles.chip,
+                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <ThemedText type="smallBold">{item.label}</ThemedText>
+              <UnreadBadge count={item.badge} />
+            </Pressable>
+          ))}
         </ThemedView>
 
         {!hasDuoGroup && (
@@ -258,7 +260,16 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 28, lineHeight: 34, alignSelf: 'flex-start' },
   subtitle: { fontSize: 14, alignSelf: 'flex-start', marginBottom: Spacing.one },
-  quickLinks: { flexDirection: 'row', gap: Spacing.four, alignSelf: 'flex-start', marginBottom: Spacing.one },
+  quickLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignSelf: 'flex-start', marginBottom: Spacing.one },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+  },
   quickLink: { alignSelf: 'flex-start' },
   quickLinkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, backgroundColor: 'transparent' },
   searchButton: { alignSelf: 'flex-start' },
@@ -271,13 +282,17 @@ const styles = StyleSheet.create({
   level: { fontSize: 14 },
   slotRow: { flexDirection: 'row', gap: Spacing.three, justifyContent: 'center', marginVertical: Spacing.one },
   slot: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     borderWidth: 2,
+    borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  waitingBlock: { alignItems: 'center', gap: Spacing.two, width: '100%' },
+  barTrack: { height: 6, borderRadius: 3, width: '100%', overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3 },
   waitingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   celebrate: { fontSize: 18, fontWeight: '800' },
   chatButton: { minWidth: 200 },

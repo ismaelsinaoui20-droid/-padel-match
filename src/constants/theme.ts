@@ -19,18 +19,20 @@ export const Colors = {
     textOnPrimary: '#102415',
     border: '#E1E8DA',
     danger: '#C8423A',
+    accent: '#E5540F',
   },
   dark: {
-    text: '#EFF6EA',
-    background: '#0B1411',
-    backgroundElement: '#152019',
-    backgroundSelected: '#24361B',
-    textSecondary: '#9CAE96',
+    text: '#F2F6FF',
+    background: '#0A0F1C',
+    backgroundElement: '#131B2E',
+    backgroundSelected: '#1D2A12',
+    textSecondary: '#8D9BB5',
     primary: '#C6FF3D',
-    primaryStrong: '#A8E022',
-    textOnPrimary: '#0B1F12',
-    border: '#243024',
+    primaryStrong: '#C6FF3D',
+    textOnPrimary: '#0A1200',
+    border: '#243049',
     danger: '#FF6B6B',
+    accent: '#FF6B2C',
   },
 } as const;
 
@@ -59,6 +61,12 @@ export const Fonts = Platform.select({
     rounded: 'var(--font-rounded)',
     mono: 'var(--font-mono)',
   },
+});
+
+/** Police d'affiche : gros titres condensés, italique, majuscules (web : Barlow Condensed). */
+export const DisplayFont = Platform.select({
+  web: 'var(--font-display)',
+  default: undefined,
 });
 
 export const Spacing = {

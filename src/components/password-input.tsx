@@ -34,6 +34,7 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     paddingRight: 64,
     fontSize: 16,
+    backgroundColor: '#0E1526',
   },
   toggle: {
     position: 'absolute',

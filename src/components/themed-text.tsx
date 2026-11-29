@@ -1,6 +1,6 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { DisplayFont, Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
@@ -47,14 +47,22 @@ const styles = StyleSheet.create({
     fontWeight: 500,
   },
   title: {
-    fontSize: 48,
-    fontWeight: 600,
+    fontFamily: DisplayFont,
+    fontSize: 52,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    textTransform: 'uppercase',
     lineHeight: 52,
+    letterSpacing: 0.5,
   },
   subtitle: {
+    fontFamily: DisplayFont,
     fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
+    lineHeight: 36,
+    fontWeight: '800',
+    fontStyle: 'italic',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   link: {
     lineHeight: 30,
