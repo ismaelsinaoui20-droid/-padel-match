@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '@/components/back-button';
 import { Card } from '@/components/card';
 import { Reveal } from '@/components/landing-parts';
 import { ThemedText } from '@/components/themed-text';
@@ -29,15 +30,13 @@ export function AuthShell({
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.wrap}>
           <View style={styles.top}>
+            <View style={styles.leftGroup}>
+              <BackButton />
             <Pressable onPress={() => router.replace('/welcome')} style={styles.brand}>
               <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="cover" />
               <ThemedText style={styles.brandText}>Padel Match</ThemedText>
             </Pressable>
-            <Pressable onPress={() => router.replace('/welcome')}>
-              <ThemedText type="small" themeColor="textSecondary">
-                ← Accueil
-              </ThemedText>
-            </Pressable>
+            </View>
           </View>
 
           <Reveal style={styles.head}>
@@ -68,6 +67,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 20 },
   wrap: { width: '100%', maxWidth: 440, gap: 28 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  leftGroup: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -12 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 32, height: 32, borderRadius: 9 },
   brandText: { fontSize: 17, fontWeight: '600', letterSpacing: -0.5 },
