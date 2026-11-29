@@ -212,10 +212,7 @@ export default function MatchingScreen() {
 
         <ThemedView style={styles.quickLinks}>
           {[
-            { href: '/account', label: '👤 Compte', badge: 0 },
-            { href: '/messages', label: '💬 Messages', badge: unreadCount },
             { href: '/duo', label: '👥 Binôme', badge: 0 },
-            { href: '/search-player', label: '🔍 Joueurs', badge: 0 },
           ].map((item) => (
             <Pressable
               key={item.href}

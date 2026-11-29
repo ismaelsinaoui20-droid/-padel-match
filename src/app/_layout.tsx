@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { View } from 'react-native';
 
 import { Ambient } from '@/components/ambient';
+import { BottomNav } from '@/components/bottom-nav';
 import { Colors, DisplayFont } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth-context';
 
@@ -58,6 +59,7 @@ export default function RootLayout() {
             <Stack.Screen name="messages" options={titled('Messages privés')} />
             <Stack.Screen name="dm/[userId]" options={titled('Discussion privée')} />
           </Stack>
+          <BottomNav />
         </View>
       </AuthProvider>
     </ThemeProvider>
