@@ -316,8 +316,8 @@ const styles = StyleSheet.create({
   option: {
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
-    borderRadius: 14,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
   },
   resultLevel: { fontSize: 40, textAlign: 'center', marginTop: Spacing.one },
   resultHint: { textAlign: 'center', fontSize: 14, marginTop: Spacing.one },

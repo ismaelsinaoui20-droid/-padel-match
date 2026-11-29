@@ -393,7 +393,7 @@ export default function ChatScreen() {
                   style={[
                     styles.bubble,
                     isAdminMessage
-                      ? { backgroundColor: theme.backgroundElement, borderColor: theme.primary, borderWidth: 1.5, borderTopLeftRadius: 4 }
+                      ? { backgroundColor: theme.backgroundElement, borderColor: theme.primary, borderWidth: 1, borderTopLeftRadius: 4 }
                       : isMe
                         ? { backgroundColor: theme.primary, borderTopRightRadius: 4 }
                         : { backgroundColor: theme.backgroundElement, borderColor: theme.border, borderWidth: 1, borderTopLeftRadius: 4 },
@@ -515,8 +515,8 @@ const styles = StyleSheet.create({
   reportForm: { gap: Spacing.two },
   reportLabel: { fontSize: 13 },
   reportInput: {
-    borderWidth: 1.5,
-    borderRadius: 14,
+    borderWidth: 1,
+    borderRadius: 16,
     padding: Spacing.three,
     fontSize: 15,
     minHeight: 80,
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
   systemBubble: {
     maxWidth: '85%',
     borderRadius: 18,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderTopLeftRadius: 4,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
@@ -539,8 +539,9 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   input: {
+    backgroundColor: 'rgba(7,11,20,0.6)',
     flex: 1,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
@@ -562,13 +563,13 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
     borderRadius: 999,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   proposalRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
   timeInput: {
     flex: 1,
-    borderWidth: 1.5,
-    borderRadius: 14,
+    borderWidth: 1,
+    borderRadius: 16,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     fontSize: 16,

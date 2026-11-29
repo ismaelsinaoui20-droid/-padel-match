@@ -9,8 +9,14 @@ export type ThemedViewProps = ViewProps & {
   type?: ThemeColor;
 };
 
+/** Transparent par défaut : le fond ambiant est posé une seule fois dans _layout. */
 export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
   const theme = useTheme();
 
-  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
+  return (
+    <View
+      style={[type ? { backgroundColor: theme[type] } : { backgroundColor: 'transparent' }, style]}
+      {...otherProps}
+    />
+  );
 }

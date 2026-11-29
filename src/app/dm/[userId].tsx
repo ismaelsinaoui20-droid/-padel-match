@@ -118,8 +118,9 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   input: {
+    backgroundColor: 'rgba(7,11,20,0.6)',
     flex: 1,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,

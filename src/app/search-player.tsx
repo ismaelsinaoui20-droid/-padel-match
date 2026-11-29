@@ -203,8 +203,9 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 28, lineHeight: 34 },
   input: {
-    borderWidth: 1.5,
-    borderRadius: 14,
+    backgroundColor: 'rgba(7,11,20,0.6)',
+    borderWidth: 1,
+    borderRadius: 16,
     padding: Spacing.three,
     fontSize: 16,
   },
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: 12,
-    borderWidth: 1.5,
+    borderWidth: 1,
     marginBottom: Spacing.one,
     gap: Spacing.half,
   },
@@ -233,6 +234,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: 12,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
 });

@@ -204,7 +204,7 @@ export default function MatchingScreen() {
     <ThemedView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="title" style={styles.title}>
-          Mes groupes
+          Mes <ThemedText type="serif" style={{ color: theme.primary, fontSize: 50, lineHeight: 46 }}>groupes</ThemedText>
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.subtitle}>
           Un groupe par date disponible. Le chat s'ouvre dès qu'un groupe atteint 4 joueurs.
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  title: { fontSize: 28, lineHeight: 34, alignSelf: 'flex-start' },
+  title: { fontSize: 44, lineHeight: 46, alignSelf: 'flex-start' },
   subtitle: { fontSize: 14, alignSelf: 'flex-start', marginBottom: Spacing.one },
   quickLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignSelf: 'flex-start', marginBottom: Spacing.one },
   chip: {
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   cardHeader: { alignItems: 'center', gap: Spacing.half },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   doneBadge: { paddingVertical: 2, paddingHorizontal: Spacing.two, borderRadius: 999 },
-  dayName: { fontSize: 22 },
+  dayName: { fontSize: 26, lineHeight: 30 },
   level: { fontSize: 14 },
   slotRow: { flexDirection: 'row', gap: Spacing.three, justifyContent: 'center', marginVertical: Spacing.one },
   slot: {

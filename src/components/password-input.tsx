@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { fieldStyle } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -12,13 +13,13 @@ export function PasswordInput({ style, ...rest }: TextInputProps) {
   return (
     <View style={styles.wrapper}>
       <TextInput
-        style={[styles.input, { borderColor: theme.border, color: theme.text }, style]}
+        style={[fieldStyle, { color: theme.text, paddingRight: 72 }, style]}
         placeholderTextColor={theme.textSecondary}
         secureTextEntry={!visible}
         {...rest}
       />
       <Pressable onPress={() => setVisible((v) => !v)} style={styles.toggle}>
-        <ThemedText type="smallBold" themeColor="primaryStrong">
+        <ThemedText type="smallBold" themeColor="primary">
           {visible ? 'Cacher' : 'Voir'}
         </ThemedText>
       </Pressable>
@@ -28,16 +29,5 @@ export function PasswordInput({ style, ...rest }: TextInputProps) {
 
 const styles = StyleSheet.create({
   wrapper: { position: 'relative', justifyContent: 'center' },
-  input: {
-    borderWidth: 1.5,
-    borderRadius: 14,
-    padding: Spacing.three,
-    paddingRight: 64,
-    fontSize: 16,
-    backgroundColor: '#0E1526',
-  },
-  toggle: {
-    position: 'absolute',
-    right: Spacing.three,
-  },
+  toggle: { position: 'absolute', right: Spacing.three },
 });

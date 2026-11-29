@@ -1,6 +1,8 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { View } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Ambient } from '@/components/ambient';
+import { Colors, DisplayFont } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth-context';
 
 export default function RootLayout() {
@@ -11,45 +13,52 @@ export default function RootLayout() {
     colors: {
       ...DarkTheme.colors,
       primary: theme.primary,
-      background: theme.background,
-      card: theme.backgroundElement,
-      border: theme.border,
+      background: 'transparent',
+      card: 'transparent',
+      border: 'transparent',
       text: theme.text,
     },
   };
 
+  const titled = (title: string) => ({ headerShown: true, title });
+
   return (
     <ThemeProvider value={navTheme}>
       <AuthProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            headerStyle: { backgroundColor: theme.backgroundElement },
-            headerTintColor: theme.text,
-            headerShadowVisible: false,
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="welcome" />
-          <Stack.Screen name="login" />
-          <Stack.Screen name="register" />
-          <Stack.Screen name="admin-login" />
-          <Stack.Screen name="forgot-password" options={{ headerShown: true, title: 'Mot de passe oublié' }} />
-          <Stack.Screen name="reset-password" options={{ headerShown: true, title: 'Réinitialisation' }} />
-          <Stack.Screen name="region" options={{ headerShown: true, title: 'Ta région' }} />
-          <Stack.Screen name="profile" options={{ headerShown: true, title: 'Mon profil' }} />
-          <Stack.Screen name="account" options={{ headerShown: true, title: 'Mon compte' }} />
-          <Stack.Screen name="admin" options={{ headerShown: true, title: 'Administration' }} />
-          <Stack.Screen name="admin-groups" options={{ headerShown: true, title: 'Tous les groupes' }} />
-          <Stack.Screen name="admin-players" options={{ headerShown: true, title: 'Tous les joueurs' }} />
-          <Stack.Screen name="availability" options={{ headerShown: true, title: 'Disponibilités' }} />
-          <Stack.Screen name="duo" options={{ headerShown: true, title: 'Binôme' }} />
-          <Stack.Screen name="matching" options={{ headerShown: true, title: 'Recherche de partenaires' }} />
-          <Stack.Screen name="chat/[groupId]" options={{ headerShown: true, title: 'Groupe' }} />
-          <Stack.Screen name="saved-players" options={{ headerShown: true, title: 'Joueurs enregistrés' }} />
-          <Stack.Screen name="messages" options={{ headerShown: true, title: 'Messages privés' }} />
-          <Stack.Screen name="dm/[userId]" options={{ headerShown: true, title: 'Discussion privée' }} />
-        </Stack>
+        <View style={{ flex: 1, backgroundColor: theme.background }}>
+          <Ambient />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: 'transparent' },
+              headerStyle: { backgroundColor: 'rgba(7,11,20,0.85)' },
+              headerTintColor: theme.text,
+              headerShadowVisible: false,
+              headerTitleStyle: { fontFamily: DisplayFont, fontWeight: '600' },
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Screen name="welcome" />
+            <Stack.Screen name="login" />
+            <Stack.Screen name="register" />
+            <Stack.Screen name="admin-login" />
+            <Stack.Screen name="forgot-password" options={titled('Mot de passe oublié')} />
+            <Stack.Screen name="reset-password" options={titled('Réinitialisation')} />
+            <Stack.Screen name="region" options={titled('Ta région')} />
+            <Stack.Screen name="profile" options={titled('Mon profil')} />
+            <Stack.Screen name="account" options={titled('Mon compte')} />
+            <Stack.Screen name="admin" options={titled('Administration')} />
+            <Stack.Screen name="admin-groups" options={titled('Tous les groupes')} />
+            <Stack.Screen name="admin-players" options={titled('Tous les joueurs')} />
+            <Stack.Screen name="availability" options={titled('Disponibilités')} />
+            <Stack.Screen name="duo" options={titled('Binôme')} />
+            <Stack.Screen name="matching" options={titled('Recherche de partenaires')} />
+            <Stack.Screen name="chat/[groupId]" options={titled('Groupe')} />
+            <Stack.Screen name="saved-players" options={titled('Joueurs enregistrés')} />
+            <Stack.Screen name="messages" options={titled('Messages privés')} />
+            <Stack.Screen name="dm/[userId]" options={titled('Discussion privée')} />
+          </Stack>
+        </View>
       </AuthProvider>
     </ThemeProvider>
   );
