@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -9,15 +9,16 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
+  View,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import type { Socket } from 'socket.io-client';
 
-import { PrimaryButton } from '@/components/primary-button';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { NoTranslate } from '@/components/no-translate';
-import { UnreadBadge } from '@/components/unread-badge';
-import { Spacing } from '@/constants/theme';
+import { PrimaryButton } from '@/components/primary-button';
+import { fieldStyle } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
+import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type CourtBookingVote, type MatchGroup, type Message, type TimeVote } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -26,30 +27,109 @@ import { mergeMessages } from '@/lib/merge-messages';
 import { createChatSocket } from '@/lib/socket';
 
 const TIME_PATTERN = /^([0-1]\d|2[0-3]):([0-5]\d)$/;
+const AVATAR_COLORS = ['#C6FF3D', '#FF7A3D', '#6FD3FF', '#B79CFF', '#FFD166', '#5EEAD4'];
+
+function colorFor(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+function Avatar({ id, name, size = 30 }: { id: string; name: string; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colorFor(id), alignItems: 'center', justifyContent: 'center' }}>
+      <ThemedText style={{ color: '#0A1200', fontSize: size * 0.42, lineHeight: size * 0.52, fontWeight: '700' }}>
+        {name.trim().charAt(0).toUpperCase() || '?'}
+      </ThemedText>
+    </View>
+  );
+}
+
+function formatClock(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** En-tête : date, niveau/région, joueurs et progression Horaire → Terrain → Match. */
+function GroupHeader({ group }: { group: MatchGroup }) {
+  const theme = useTheme();
+  const timeDone = group.status === 'CONFIRMED';
+  const courtDone = timeDone && group.courtBooked;
+  const steps = [
+    { label: 'Horaire', done: timeDone },
+    { label: 'Terrain', done: courtDone },
+    { label: 'Match', done: courtDone },
+  ];
+  const currentIndex = steps.findIndex((s) => !s.done);
+
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerTop}>
+        <View style={{ gap: 2, flexShrink: 1 }}>
+          <ThemedText type="eyebrow" style={{ color: theme.primary }}>
+            {group.level} · {group.region}
+          </ThemedText>
+          <ThemedText style={styles.headerDate}>{formatDateLabel(group.date)}</ThemedText>
+        </View>
+        <View style={styles.faces}>
+          {group.members.map((m, i) => (
+            <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -8, borderRadius: 18, borderWidth: 2, borderColor: '#0B1220' }}>
+              <Avatar id={m.userId} name={m.user.name} size={30} />
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.stepper}>
+        {steps.map((s, i) => {
+          const current = i === currentIndex;
+          return (
+            <View key={s.label} style={styles.step}>
+              <View
+                style={[
+                  styles.stepDot,
+                  s.done && { backgroundColor: theme.primary, borderColor: theme.primary },
+                  current && { borderColor: theme.primary },
+                ]}
+              >
+                {s.done && <ThemedText style={{ color: theme.textOnPrimary, fontSize: 11, lineHeight: 13, fontWeight: '800' }}>✓</ThemedText>}
+              </View>
+              <ThemedText type="small" style={{ color: s.done || current ? theme.text : theme.textSecondary, fontSize: 13 }}>
+                {s.label}
+              </ThemedText>
+              {i < steps.length - 1 && <View style={[styles.stepLine, s.done && { backgroundColor: theme.primary }]} />}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 function ConfirmedBanner({ group }: { group: MatchGroup }) {
   const theme = useTheme();
   const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.7)).current;
+  const scale = useRef(new Animated.Value(0.92)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration: 450, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 6, useNativeDriver: true }),
     ]).start();
   }, [opacity, scale]);
 
   return (
-    <Animated.View style={[styles.confirmedBox, { opacity, transform: [{ scale }] }]}>
+    <Animated.View style={[styles.confirmedBox, { opacity, transform: [{ scale }], borderColor: 'rgba(198,255,61,0.4)' }]}>
       <ThemedText style={styles.confirmedEmoji}>{group.courtBooked ? '🎾🔒' : '🎾'}</ThemedText>
-      <ThemedText style={[styles.confirmedTitle, { color: theme.primary }]}>
-        Match confirmé le {formatDateLabel(group.date)} à {group.confirmedTime}
-      </ThemedText>
-      <ThemedText themeColor="textSecondary" style={styles.confirmedSubtitle}>
-        {group.courtBooked
-          ? 'La discussion est désormais verrouillée.'
-          : "Il ne reste plus qu'à réserver le terrain !"}
-      </ThemedText>
+      <View style={{ flex: 1, gap: 2 }}>
+        <ThemedText style={[styles.confirmedTitle, { color: theme.primary }]}>
+          Match confirmé · {formatDateLabel(group.date)} à {group.confirmedTime}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.confirmedSubtitle}>
+          {group.courtBooked ? 'La discussion est désormais verrouillée.' : "Il ne reste plus qu'à réserver le terrain !"}
+        </ThemedText>
+      </View>
     </Animated.View>
   );
 }
@@ -87,61 +167,67 @@ function TimeProposalBar({
     setDraftTime('');
   }
 
+  const total = group.members.length;
+
   return (
-    <ThemedView style={[styles.proposalBox, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.proposalLabel}>
-        PROPOSER UN HORAIRE
+    <View style={styles.panel}>
+      <ThemedText type="eyebrow" themeColor="textSecondary">
+        Proposer un horaire
       </ThemedText>
 
       {votesByTime.length > 0 && (
-        <ThemedView style={styles.chipRow}>
-          {votesByTime.map(([time, votes]) => {
-            const meIncluded = votes.some((v) => v.userId === currentUserId);
-            return (
-              <Pressable
-                key={time}
-                onPress={() => onPropose(time)}
-                style={[
-                  styles.timeChip,
-                  { borderColor: theme.border },
-                  meIncluded && { backgroundColor: theme.primary, borderColor: theme.primary },
-                ]}
-              >
-                <ThemedText
-                  type="smallBold"
-                  style={{ color: meIncluded ? theme.textOnPrimary : theme.text }}
+        <>
+          <View style={styles.voteRow}>
+            {votesByTime.map(([time, votes]) => {
+              const meIncluded = votes.some((v) => v.userId === currentUserId);
+              return (
+                <Pressable
+                  key={time}
+                  onPress={() => onPropose(time)}
+                  style={({ pressed }) => [
+                    styles.voteCard,
+                    meIncluded && { borderColor: theme.primary, backgroundColor: 'rgba(198,255,61,0.10)' },
+                    pressed && { opacity: 0.8 },
+                  ]}
                 >
-                  {time} ({votes.length}/{group.members.length})
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </ThemedView>
+                  <View style={styles.voteTop}>
+                    <ThemedText style={[styles.voteTime, meIncluded && { color: theme.primary }]}>{time}</ThemedText>
+                    {meIncluded && <ThemedText style={{ color: theme.primary, fontSize: 14, fontWeight: '800' }}>✓</ThemedText>}
+                  </View>
+                  <View style={styles.track}>
+                    <View style={[styles.fill, { width: `${Math.min(100, (votes.length / Math.max(total, 1)) * 100)}%`, backgroundColor: theme.primary }]} />
+                  </View>
+                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 12 }}>
+                    {votes.length}/{total} d'accord
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+          <ThemedText themeColor="textSecondary" style={styles.hint}>
+            Touche un horaire pour voter pour lui. Il est validé quand tout le monde est d'accord.
+          </ThemedText>
+        </>
       )}
 
-      {votesByTime.length > 0 && (
-        <ThemedText themeColor="textSecondary" style={styles.hint}>
-          Clique sur un horaire pour le confirmer toi aussi.
-        </ThemedText>
-      )}
-
-      <ThemedView style={styles.proposalRow}>
+      <View style={styles.proposalRow}>
         <TextInput
-          style={[styles.timeInput, { borderColor: theme.border, color: theme.text }]}
-          placeholder="ex: 18:30"
+          style={[fieldStyle, styles.timeInput, { color: theme.text }]}
+          placeholder="18:30"
           placeholderTextColor={theme.textSecondary}
           value={draftTime}
           onChangeText={setDraftTime}
           onSubmitEditing={submitDraft}
+          maxLength={5}
         />
         <PrimaryButton label="Proposer" onPress={submitDraft} style={styles.proposeButton} />
-      </ThemedView>
+      </View>
       {formatError && (
         <ThemedText themeColor="danger" style={styles.error}>
           Format attendu : HH:MM (ex: 18:30)
         </ThemedText>
       )}
-    </ThemedView>
+    </View>
   );
 }
 
@@ -156,22 +242,29 @@ function CourtBookingBar({
 }) {
   const theme = useTheme();
   const meConfirmed = group.courtBookingVotes.some((v) => v.userId === currentUserId);
+  const total = group.members.length;
+  const done = group.courtBookingVotes.length;
 
   return (
-    <ThemedView style={[styles.proposalBox, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.proposalLabel}>
-        TERRAIN RÉSERVÉ ?
+    <View style={styles.panel}>
+      <ThemedText type="eyebrow" themeColor="textSecondary">
+        Terrain réservé ?
       </ThemedText>
-      <ThemedText themeColor="textSecondary" style={styles.hint}>
-        {group.courtBookingVotes.length}/{group.members.length} joueurs confirment avoir réservé le terrain.
-      </ThemedText>
+      <View style={styles.dotsRow}>
+        {Array.from({ length: total }, (_, i) => (
+          <View key={i} style={[styles.courtDot, i < done && { backgroundColor: theme.primary, borderColor: theme.primary }]} />
+        ))}
+        <ThemedText type="small" themeColor="textSecondary" style={{ marginLeft: 6 }}>
+          {done}/{total} confirment avoir réservé
+        </ThemedText>
+      </View>
       <PrimaryButton
         label={meConfirmed ? '✓ Réservation confirmée' : 'Le terrain est réservé'}
         onPress={onConfirm}
         disabled={meConfirmed}
         variant={meConfirmed ? 'outline' : 'solid'}
       />
-    </ThemedView>
+    </View>
   );
 }
 
@@ -213,13 +306,13 @@ function PlayerMenu({
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.menuOverlay} onPress={onClose}>
-        <Pressable
-          style={[styles.menuCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
-          onPress={() => {}}
-        >
-          <ThemedText type="smallBold" themeColor="textSecondary" style={styles.menuTitle}>
-            <NoTranslate>{player.name}</NoTranslate>
-          </ThemedText>
+        <Pressable style={styles.menuCard} onPress={() => {}}>
+          <View style={styles.menuHead}>
+            <Avatar id={player.id} name={player.name} size={36} />
+            <ThemedText style={{ fontSize: 17, fontWeight: '600', letterSpacing: -0.4 }}>
+              <NoTranslate>{player.name}</NoTranslate>
+            </ThemedText>
+          </View>
 
           {view === 'menu' && (
             <>
@@ -235,12 +328,12 @@ function PlayerMenu({
           )}
 
           {view === 'report' && (
-            <ThemedView style={styles.reportForm}>
+            <View style={styles.reportForm}>
               <ThemedText themeColor="textSecondary" style={styles.reportLabel}>
                 Pourquoi signales-tu <NoTranslate>{player.name}</NoTranslate> ?
               </ThemedText>
               <TextInput
-                style={[styles.reportInput, { borderColor: theme.border, color: theme.text }]}
+                style={[fieldStyle, styles.reportInput, { color: theme.text }]}
                 placeholder="Décris le problème..."
                 placeholderTextColor={theme.textSecondary}
                 value={reason}
@@ -253,7 +346,7 @@ function PlayerMenu({
               />
               {reportError && <ThemedText themeColor="danger">{reportError}</ThemedText>}
               <PrimaryButton label="Envoyer le signalement" onPress={handleSubmitReport} />
-            </ThemedView>
+            </View>
           )}
 
           {view === 'feedback' && feedback && <ThemedText style={styles.menuFeedback}>{feedback}</ThemedText>}
@@ -271,16 +364,7 @@ export default function ChatScreen() {
   const [group, setGroup] = useState<MatchGroup | null>(null);
   const [draft, setDraft] = useState('');
   const [menuPlayer, setMenuPlayer] = useState<{ id: string; name: string; isAdmin?: boolean } | null>(null);
-  const [unreadCount, setUnreadCount] = useState(0);
   const socketRef = useRef<Socket | null>(null);
-
-  useEffect(() => {
-    if (!token) return;
-    const fetchUnread = () => api.getUnreadDmCount(token).then((res) => setUnreadCount(res.count));
-    fetchUnread();
-    const interval = setInterval(fetchUnread, 4000);
-    return () => clearInterval(interval);
-  }, [token]);
 
   useEffect(() => {
     if (!token || !groupId) return;
@@ -330,266 +414,254 @@ export default function ChatScreen() {
 
   const isTimeConfirmed = group?.status === 'CONFIRMED';
   const isLocked = isTimeConfirmed && group?.courtBooked;
+  const canSend = draft.trim().length > 0;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ThemedView style={styles.container}>
-        {group && (
-          <ThemedView style={[styles.dayBanner, { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border }]}>
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>
-              Date confirmée : {formatDateLabel(group.date)}
-            </ThemedText>
-            <ThemedView style={styles.dayBannerLinks}>
-              <Link href="/account">
-                <ThemedText type="link" themeColor="textSecondary">
-                  Mon compte
-                </ThemedText>
-              </Link>
-              <Link href="/messages">
-                <ThemedView style={styles.dayBannerLinkRow}>
-                  <ThemedText type="link" themeColor="textSecondary">
-                    Messages
-                  </ThemedText>
-                  <UnreadBadge count={unreadCount} />
-                </ThemedView>
-              </Link>
-              <Link href="/matching">
-                <ThemedText type="link" themeColor="textSecondary">
-                  Mes groupes
-                </ThemedText>
-              </Link>
-            </ThemedView>
-          </ThemedView>
-        )}
-
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.column}>
+        {group && <GroupHeader group={group} />}
         {isTimeConfirmed && group && <ConfirmedBanner group={group} />}
 
         <FlatList
           data={messages}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <ThemedText style={{ fontSize: 34 }}>👋</ThemedText>
+              <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
+                Dis bonjour à ton groupe et proposez un horaire pour jouer !
+              </ThemedText>
+            </View>
+          }
           renderItem={({ item }) => {
             if (!item.user) {
               return (
-                <ThemedView style={styles.messageRow}>
-                  <ThemedView style={[styles.systemBubble, { borderColor: theme.primary }]}>
-                    <ThemedText type="smallBold" style={[styles.systemAuthor, { color: theme.primary }]}>
+                <View style={styles.systemRow}>
+                  <View style={styles.systemBubble}>
+                    <ThemedText type="eyebrow" style={{ color: theme.primary, fontSize: 10 }}>
                       🎾 <NoTranslate>Padel Match</NoTranslate>
                     </ThemedText>
-                    <ThemedText style={{ color: theme.text }}>{item.content}</ThemedText>
-                  </ThemedView>
-                </ThemedView>
+                    <ThemedText style={{ fontSize: 14, lineHeight: 20 }}>{item.content}</ThemedText>
+                  </View>
+                </View>
               );
             }
 
             const isMe = item.userId === user?.id;
             const isAdminMessage = item.user.isAdmin;
+            const mine = isMe && !isAdminMessage;
             return (
-              <ThemedView style={[styles.messageRow, isMe && styles.messageRowMe]}>
-                <ThemedView
-                  style={[
-                    styles.bubble,
-                    isAdminMessage
-                      ? { backgroundColor: theme.backgroundElement, borderColor: theme.primary, borderWidth: 1, borderTopLeftRadius: 4 }
-                      : isMe
-                        ? { backgroundColor: theme.primary, borderTopRightRadius: 4 }
-                        : { backgroundColor: theme.backgroundElement, borderColor: theme.border, borderWidth: 1, borderTopLeftRadius: 4 },
-                  ]}
-                >
-                  {(!isMe || isAdminMessage) && (
-                    <ThemedView style={styles.authorRow}>
-                      <ThemedText
-                        type="smallBold"
-                        themeColor={isAdminMessage ? undefined : 'textSecondary'}
-                        style={[styles.author, isAdminMessage && { color: theme.primary }]}
-                      >
+              <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
+                {!isMe && <Avatar id={item.user.id} name={item.user.name} size={30} />}
+                <View style={{ maxWidth: '78%', gap: 3, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+                  {!isMe && (
+                    <View style={styles.authorRow}>
+                      <ThemedText type="smallBold" style={[styles.author, { color: isAdminMessage ? theme.primary : theme.textSecondary }]}>
                         {isAdminMessage ? '🎾 ' : ''}
                         <NoTranslate>{item.user.name}</NoTranslate>
                       </ThemedText>
                       <Pressable
                         onPress={() => setMenuPlayer({ id: item.user!.id, name: item.user!.name, isAdmin: isAdminMessage })}
-                        style={styles.menuButton}
+                        hitSlop={8}
                       >
                         <ThemedText themeColor="textSecondary" style={styles.menuButtonText}>
                           •••
                         </ThemedText>
                       </Pressable>
-                    </ThemedView>
+                    </View>
                   )}
-                  <ThemedText style={{ color: isMe && !isAdminMessage ? theme.textOnPrimary : theme.text }}>
-                    {item.content}
+                  <View
+                    style={[
+                      styles.bubble,
+                      mine
+                        ? { backgroundColor: theme.primary, borderBottomRightRadius: 6 }
+                        : { backgroundColor: 'rgba(255,255,255,0.07)', borderBottomLeftRadius: 6 },
+                      isAdminMessage && { borderWidth: 1, borderColor: 'rgba(198,255,61,0.45)' },
+                    ]}
+                  >
+                    <ThemedText style={{ color: mine ? theme.textOnPrimary : theme.text, fontSize: 15, lineHeight: 21 }}>
+                      {item.content}
+                    </ThemedText>
+                  </View>
+                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 10, opacity: 0.7 }}>
+                    {formatClock(item.createdAt)}
                   </ThemedText>
-                </ThemedView>
-              </ThemedView>
+                </View>
+              </View>
             );
           }}
         />
 
-        {!isTimeConfirmed && group && (
-          <TimeProposalBar group={group} currentUserId={user?.id} onPropose={handlePropose} />
-        )}
+        {!isTimeConfirmed && group && <TimeProposalBar group={group} currentUserId={user?.id} onPropose={handlePropose} />}
 
         {isTimeConfirmed && !group?.courtBooked && group && (
           <CourtBookingBar group={group} currentUserId={user?.id} onConfirm={handleConfirmCourtBooked} />
         )}
 
         {isLocked ? (
-          <ThemedView style={[styles.lockedRow, { borderTopColor: theme.border }]}>
+          <View style={styles.locked}>
             <ThemedText themeColor="textSecondary" style={styles.lockedText}>
               🔒 Chat verrouillé — horaire décidé et terrain réservé
             </ThemedText>
-          </ThemedView>
+          </View>
         ) : (
-          <ThemedView style={[styles.inputRow, { borderTopColor: theme.border }]}>
+          <View style={styles.inputRow}>
             <TextInput
-              style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: theme.backgroundElement }]}
+              style={[fieldStyle, styles.input, { color: theme.text }]}
               placeholder="Écris un message..."
               placeholderTextColor={theme.textSecondary}
               value={draft}
               onChangeText={setDraft}
               onSubmitEditing={handleSend}
+              returnKeyType="send"
             />
             <Pressable
               onPress={handleSend}
-              style={[styles.sendButton, { backgroundColor: theme.primary }]}
+              accessibilityLabel="Envoyer"
+              style={({ pressed }) => [
+                styles.sendButton,
+                { backgroundColor: canSend ? theme.primary : 'rgba(255,255,255,0.08)' },
+                pressed && { transform: [{ scale: 0.92 }] },
+              ]}
             >
-              <ThemedText type="smallBold" style={{ color: theme.textOnPrimary }}>
-                Envoyer
-              </ThemedText>
+              <Svg width={20} height={20} viewBox="0 0 24 24">
+                <Path
+                  d="m5 12 7-7 7 7M12 19V5"
+                  stroke={canSend ? theme.textOnPrimary : theme.textSecondary}
+                  strokeWidth={2.4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </Svg>
             </Pressable>
-          </ThemedView>
+          </View>
         )}
-      </ThemedView>
+      </View>
 
-      {menuPlayer && (
-        <PlayerMenu token={token} player={menuPlayer} onClose={() => setMenuPlayer(null)} />
-      )}
+      {menuPlayer && <PlayerMenu token={token} player={menuPlayer} onClose={() => setMenuPlayer(null)} />}
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  dayBanner: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    alignItems: 'center',
-    borderBottomWidth: 1,
+  column: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
+
+  header: {
+    marginHorizontal: 12,
+    marginTop: 10,
+    padding: 16,
+    gap: 14,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: Glass.card,
   },
-  dayBannerLinks: { flexDirection: 'row', gap: Spacing.three },
-  dayBannerLinkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, backgroundColor: 'transparent' },
-  list: { padding: Spacing.three, gap: Spacing.two },
-  messageRow: { alignItems: 'flex-start' },
-  messageRowMe: { alignItems: 'flex-end' },
-  bubble: {
-    maxWidth: '78%',
-    borderRadius: 18,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-  },
-  authorRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: 2 },
-  author: { fontSize: 12 },
-  menuButton: { paddingHorizontal: Spacing.one },
-  menuButtonText: { fontSize: 14, fontWeight: '800' },
-  menuOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  headerDate: { fontSize: 26, lineHeight: 30, fontWeight: '500', letterSpacing: -1 },
+  faces: { flexDirection: 'row', alignItems: 'center' },
+  stepper: { flexDirection: 'row', alignItems: 'center' },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
+  stepDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menuCard: {
-    width: 260,
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: Spacing.four,
-    gap: Spacing.two,
-  },
-  menuTitle: { marginBottom: Spacing.one },
-  menuItem: { paddingVertical: Spacing.two },
-  menuFeedback: { textAlign: 'center', paddingVertical: Spacing.two, fontSize: 15 },
-  reportForm: { gap: Spacing.two },
-  reportLabel: { fontSize: 13 },
-  reportInput: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: Spacing.three,
-    fontSize: 15,
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-  systemBubble: {
-    maxWidth: '85%',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderTopLeftRadius: 4,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-  },
-  systemAuthor: { marginBottom: 2, fontSize: 12 },
-  inputRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    padding: Spacing.three,
-    alignItems: 'center',
-    borderTopWidth: 1,
-  },
-  input: {
-    backgroundColor: 'rgba(7,11,20,0.6)',
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    fontSize: 16,
-  },
-  sendButton: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  proposalBox: {
-    padding: Spacing.three,
-    borderTopWidth: 1,
-    gap: Spacing.two,
-  },
-  proposalLabel: { letterSpacing: 0.5 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  timeChip: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  proposalRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
-  timeInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    fontSize: 16,
-  },
-  proposeButton: { paddingHorizontal: Spacing.four },
-  hint: { fontSize: 12 },
-  error: { fontSize: 13 },
-  lockedRow: {
-    padding: Spacing.three,
-    alignItems: 'center',
-    borderTopWidth: 1,
-  },
-  lockedText: { fontSize: 14 },
+  stepLine: { flex: 1, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginLeft: 4, marginRight: 6 },
+
   confirmedBox: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.four,
+    gap: 12,
+    marginHorizontal: 12,
+    marginTop: 8,
+    padding: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    backgroundColor: 'rgba(198,255,61,0.08)',
   },
-  confirmedEmoji: { fontSize: 36 },
-  confirmedTitle: { fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  confirmedSubtitle: { fontSize: 14 },
+  confirmedEmoji: { fontSize: 28 },
+  confirmedTitle: { fontSize: 16, lineHeight: 21, fontWeight: '600', letterSpacing: -0.3 },
+  confirmedSubtitle: { fontSize: 13 },
+
+  list: { padding: 14, gap: 10, flexGrow: 1 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 40 },
+  messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  messageRowMe: { justifyContent: 'flex-end' },
+  bubble: { borderRadius: 20, paddingVertical: 9, paddingHorizontal: 14 },
+  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 },
+  author: { fontSize: 12 },
+  menuButtonText: { fontSize: 13, fontWeight: '800', letterSpacing: 1 },
+  systemRow: { alignItems: 'center' },
+  systemBubble: {
+    maxWidth: '88%',
+    gap: 3,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(198,255,61,0.3)',
+    backgroundColor: 'rgba(198,255,61,0.06)',
+  },
+
+  panel: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    padding: 14,
+    gap: 10,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: Glass.card,
+  },
+  voteRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  voteCard: {
+    minWidth: 118,
+    gap: 6,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  voteTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  voteTime: { fontSize: 24, lineHeight: 28, fontWeight: '500', letterSpacing: -1 },
+  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2 },
+  proposalRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  timeInput: { width: 110, textAlign: 'center', fontSize: 18, paddingVertical: 12 },
+  proposeButton: { flex: 1, minHeight: 48, paddingVertical: 10 },
+  hint: { fontSize: 12, lineHeight: 17 },
+  error: { fontSize: 13 },
+  dotsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  courtDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
+
+  inputRow: { flexDirection: 'row', gap: 8, padding: 12, alignItems: 'center' },
+  input: { flex: 1, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 18 },
+  sendButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  locked: { padding: 14, alignItems: 'center' },
+  lockedText: { fontSize: 14 },
+
+  menuOverlay: { flex: 1, backgroundColor: 'rgba(3,6,12,0.7)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  menuCard: {
+    width: '100%',
+    maxWidth: 320,
+    padding: 20,
+    gap: 6,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: '#101828',
+  },
+  menuHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  menuItem: { paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
+  menuFeedback: { textAlign: 'center', paddingVertical: 10, fontSize: 15 },
+  reportForm: { gap: 10 },
+  reportLabel: { fontSize: 13 },
+  reportInput: { fontSize: 15, minHeight: 84, textAlignVertical: 'top' },
 });
