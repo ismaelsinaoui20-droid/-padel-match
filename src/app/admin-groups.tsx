@@ -208,7 +208,7 @@ export default function AdminGroupsScreen() {
   const refresh = useCallback(async () => {
     if (!token) return;
     const res = await api.getAdminGroups(token);
-    setGroups(res.groups);
+    setGroups([...res.groups].sort((a, b) => a.date.localeCompare(b.date)));
     setIsLoading(false);
   }, [token]);
 
