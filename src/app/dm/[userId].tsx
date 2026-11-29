@@ -9,6 +9,7 @@ import { NoTranslate } from '@/components/no-translate';
 import { fieldStyle } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Glass } from '@/constants/theme';
+import { useStickToBottom } from '@/hooks/use-stick-to-bottom';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type DirectMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -24,6 +25,7 @@ export default function DirectChatScreen() {
   const [draft, setDraft] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  const { listProps, stickToBottom } = useStickToBottom<DirectMessage>();
 
   useEffect(() => {
     if (!token || !userId) return;
@@ -52,6 +54,7 @@ export default function DirectChatScreen() {
     if (!draft.trim() || !socketRef.current) return;
     socketRef.current.emit('send_dm', { withUserId: userId, content: draft.trim() });
     setDraft('');
+    stickToBottom();
   }
 
   const canSend = draft.trim().length > 0;
@@ -72,6 +75,7 @@ export default function DirectChatScreen() {
         </View>
 
         <FlatList
+          {...listProps}
           data={messages}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}

@@ -22,6 +22,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { fieldStyle } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Glass } from '@/constants/theme';
+import { useStickToBottom } from '@/hooks/use-stick-to-bottom';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type CourtBookingVote, type MatchGroup, type Message, type TimeVote } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -414,6 +415,7 @@ export default function ChatScreen() {
   const [draft, setDraft] = useState('');
   const [menuPlayer, setMenuPlayer] = useState<{ id: string; name: string; isAdmin?: boolean } | null>(null);
   const socketRef = useRef<Socket | null>(null);
+  const { listProps, stickToBottom } = useStickToBottom<Message>();
 
   useEffect(() => {
     if (!token || !groupId) return;
@@ -451,6 +453,7 @@ export default function ChatScreen() {
     if (!draft.trim() || !socketRef.current) return;
     socketRef.current.emit('send_message', { groupId, content: draft.trim() });
     setDraft('');
+    stickToBottom();
   }
 
   function handlePropose(time: string) {
@@ -472,6 +475,7 @@ export default function ChatScreen() {
         {isTimeConfirmed && group && <ConfirmedBanner group={group} />}
 
         <FlatList
+          {...listProps}
           data={messages}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
