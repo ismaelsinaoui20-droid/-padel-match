@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Card } from '@/components/card';
+import { PageHeader } from '@/components/page-header';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type CycleDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -55,107 +54,106 @@ export default function AvailabilityScreen() {
     }
   }
 
+  const count = availableDates.length;
+
   return (
-    <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText type="title" style={styles.title}>
-          Tes disponibilités
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-          Choisis tes dates pour les 2 prochaines semaines. Tout est réinitialisé au début de chaque
-          nouveau cycle de 2 semaines.
-        </ThemedText>
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <PageHeader
+        eyebrow="Cycle de 2 semaines"
+        title="Tes"
+        accent="disponibilités"
+        subtitle="Choisis les dates où tu peux jouer. Tout est réinitialisé au début de chaque nouveau cycle de 2 semaines."
+      />
 
-        <Card style={styles.card}>
-          {isLoadingCycle ? (
-            <ActivityIndicator color={theme.primary} />
-          ) : (
-            <ThemedView style={styles.dayList}>
-              {cycleDates.map(({ date, label }) => {
-                const selected = availableDates.includes(date);
-                return (
-                  <Pressable
-                    key={date}
-                    onPress={() => setAvailableDates((prev) => toggle(prev, date))}
-                    style={[
-                      styles.dayRow,
-                      { borderColor: theme.border },
-                      selected && { backgroundColor: theme.primary, borderColor: theme.primary },
-                    ]}
-                  >
-                    <ThemedText
-                      type="smallBold"
-                      style={{ color: selected ? theme.textOnPrimary : theme.text }}
-                    >
-                      {label}
+      {isLoadingCycle ? (
+        <View style={styles.loading}>
+          <ActivityIndicator color={theme.primary} size="large" />
+        </View>
+      ) : (
+        <View style={styles.grid}>
+          {cycleDates.map(({ date, label }) => {
+            const selected = availableDates.includes(date);
+            return (
+              <Pressable
+                key={date}
+                onPress={() => {
+                  setError(null);
+                  setAvailableDates((prev) => toggle(prev, date));
+                }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
+                style={({ pressed }) => [
+                  styles.day,
+                  selected && { borderColor: theme.primary, backgroundColor: 'rgba(255,138,61,0.12)' },
+                  pressed && { opacity: 0.8, transform: [{ scale: 0.97 }] },
+                ]}
+              >
+                <ThemedText style={[styles.dayLabel, selected && { color: theme.primary }]}>{label}</ThemedText>
+                <View style={[styles.check, selected && { backgroundColor: theme.primary, borderColor: theme.primary }]}>
+                  {selected && (
+                    <ThemedText style={{ color: theme.textOnPrimary, fontSize: 13, lineHeight: 15, fontWeight: '800' }}>
+                      ✓
                     </ThemedText>
-                    <ThemedView
-                      style={[
-                        styles.checkbox,
-                        { borderColor: selected ? theme.textOnPrimary : theme.border },
-                        selected && { backgroundColor: theme.textOnPrimary },
-                      ]}
-                    >
-                      {selected && (
-                        <ThemedText style={{ color: theme.primary, fontSize: 12, fontWeight: '800' }}>
-                          ✓
-                        </ThemedText>
-                      )}
-                    </ThemedView>
-                  </Pressable>
-                );
-              })}
-            </ThemedView>
-          )}
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
-          {error && (
-            <ThemedText themeColor="danger" style={styles.error}>
-              {error}
-            </ThemedText>
-          )}
+      {!isLoadingCycle && (
+        <ThemedText themeColor="textSecondary" style={styles.counter}>
+          {count === 0 ? 'Aucune date choisie pour l\'instant.' : `${count} date${count > 1 ? 's' : ''} choisie${count > 1 ? 's' : ''}.`}
+        </ThemedText>
+      )}
 
-          <PrimaryButton
-            label={isSubmitting ? 'Enregistrement...' : 'Trouver des partenaires'}
-            onPress={handleSubmit}
-            disabled={isSubmitting || isLoadingCycle}
-            style={styles.submit}
-          />
-        </Card>
-      </ScrollView>
-    </ThemedView>
+      {error && (
+        <ThemedText themeColor="danger" type="small" style={styles.counter}>
+          {error}
+        </ThemedText>
+      )}
+
+      <PrimaryButton
+        label={isSubmitting ? 'Enregistrement...' : 'Trouver des partenaires'}
+        arrow
+        onPress={handleSubmit}
+        disabled={isSubmitting || isLoadingCycle}
+        style={styles.submit}
+      />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  title: { fontSize: 30, lineHeight: 36 },
-  subtitle: { fontSize: 15, marginBottom: Spacing.one },
-  card: { gap: Spacing.two },
-  dayList: { gap: Spacing.two },
-  dayRow: {
+  content: { padding: 12, gap: 12, flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  loading: { paddingVertical: 40, alignItems: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  day: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: 130,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 16,
+    gap: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 20,
     borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: Glass.card,
   },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1,
+  dayLabel: { fontSize: 18, lineHeight: 24, fontWeight: '500', letterSpacing: -0.5 },
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.25)',
   },
-  error: { fontSize: 14 },
-  submit: { marginTop: Spacing.two },
+  counter: { paddingHorizontal: 4, fontSize: 14 },
+  submit: { marginTop: 4 },
 });
