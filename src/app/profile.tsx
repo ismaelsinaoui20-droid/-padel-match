@@ -371,7 +371,6 @@ export default function ProfileScreen() {
             disabled={isSubmitting}
             style={styles.submit}
           />
-          <PrimaryButton label="← Modifier ma dernière réponse" variant="ghost" onPress={goBack} />
         </Card>
       )}
 
