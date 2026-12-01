@@ -32,7 +32,7 @@ import { formatClock, formatDateLabel } from '@/lib/format-date';
 import { mergeMessages } from '@/lib/merge-messages';
 import { createChatSocket } from '@/lib/socket';
 
-/** Créneaux proposables : toutes les 30 minutes, de 08:00 à 23:30, rangés par moment de la journée. */
+/** Créneaux proposables : toutes les 30 minutes, de 06:00 à 23:30, rangés par moment de la journée. */
 function slotsBetween(fromHour: number, toHour: number): string[] {
   const out: string[] = [];
   for (let h = fromHour; h < toHour; h++) {
@@ -42,7 +42,7 @@ function slotsBetween(fromHour: number, toHour: number): string[] {
   return out;
 }
 const TIME_PERIODS = [
-  { label: 'Matin', slots: slotsBetween(8, 12) },
+  { label: 'Matin', slots: slotsBetween(6, 12) },
   { label: 'Après-midi', slots: slotsBetween(12, 18) },
   { label: 'Soir', slots: slotsBetween(18, 24) },
 ];
