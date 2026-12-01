@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -11,13 +11,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
-type TabKey = 'groups' | 'players' | 'messages' | 'saved' | 'account';
+const LINE_BREAK = String.fromCharCode(10);
+
+type TabKey ='groups' | 'players' | 'messages' | 'saved' | 'account';
 
 const TABS: { key: TabKey; label: string; href: string }[] = [
   { key: 'groups', label: 'Groupes', href: '/matching' },
   { key: 'players', label: 'Joueurs', href: '/search-player' },
   { key: 'messages', label: 'Messages', href: '/messages' },
-  { key: 'saved', label: 'Enregistrés', href: '/saved-players' },
+  { key: 'saved', label: 'Joueurs enregistrés', href: '/saved-players' },
   { key: 'account', label: 'Compte', href: '/account' },
 ];
 
@@ -65,9 +67,6 @@ export function BottomNav() {
   const theme = useTheme();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  // Très petits écrans : un libellé plus court pour que les 5 onglets tiennent.
-  const labelOf = (tab: { key: TabKey; label: string }) => (tab.key === 'saved' && width < 350 ? 'Favoris' : tab.label);
   const { token, user } = useAuth();
   const [unread, setUnread] = useState(0);
 
@@ -119,8 +118,13 @@ export function BottomNav() {
                 )}
               </View>
               {on && (
-                <ThemedText type="smallBold" numberOfLines={1} style={{ color, fontSize: 13 }}>
-                  {labelOf(tab)}
+                <ThemedText
+                  type="smallBold"
+                  numberOfLines={2}
+                  style={[{ color, fontSize: 13 }, tab.key === 'saved' && styles.labelTwoLines]}
+                >
+                  {/* « Joueurs enregistrés » est trop long pour une ligne : on le coupe en deux. */}
+                  {tab.key === 'saved' ? tab.label.replace(' ', LINE_BREAK) : tab.label}
                 </ThemedText>
               )}
             </Pressable>
@@ -159,5 +163,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 999,
   },
+  labelTwoLines: { fontSize: 11, lineHeight: 13, textAlign: 'center' },
   badge: { position: 'absolute', top: -8, right: -10 },
 });
