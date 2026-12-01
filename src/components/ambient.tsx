@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 /** Fond commun à tous les écrans : nuit profonde + lueurs lime et orange. */
 export function Ambient() {
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#070B14' }]}>
+    // overflow hidden : sans lui les halos débordent et le téléphone peut faire glisser toute la page.
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#070B14', overflow: 'hidden' }]}>
       <LinearGradient
         colors={['rgba(24,52,64,0.55)', 'rgba(7,11,20,0)']}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 520 }}

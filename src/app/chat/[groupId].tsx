@@ -9,6 +9,7 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type StyleProp,
   type ViewStyle,
@@ -31,6 +32,11 @@ import { mergeMessages } from '@/lib/merge-messages';
 import { createChatSocket } from '@/lib/socket';
 
 const TIME_PATTERN = /^([0-1]\d|2[0-3]):([0-5]\d)$/;
+
+/** Sur les petits écrans (téléphones), les panneaux se resserrent pour laisser la place aux messages. */
+function useCompact() {
+  return useWindowDimensions().height < 760;
+}
 
 /**
  * Icône d'un membre : au survol de la souris elle s'agrandit et affiche son nom ;
@@ -97,6 +103,7 @@ function AvatarLink({
 /** En-tête : date, niveau/région, joueurs et progression Horaire → Terrain → Match. */
 function GroupHeader({ group, currentUserId }: { group: MatchGroup; currentUserId: string | undefined }) {
   const theme = useTheme();
+  const compact = useCompact();
   const timeDone = group.status === 'CONFIRMED';
   const courtDone = timeDone && group.courtBooked;
   const steps = [
@@ -107,13 +114,13 @@ function GroupHeader({ group, currentUserId }: { group: MatchGroup; currentUserI
   const currentIndex = steps.findIndex((s) => !s.done);
 
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, compact && styles.headerCompact]}>
       <View style={styles.headerTop}>
         <View style={{ gap: 2, flexShrink: 1 }}>
           <ThemedText type="eyebrow" style={{ color: theme.primary }}>
             {group.level} · {group.region}
           </ThemedText>
-          <ThemedText style={styles.headerDate}>{formatDateLabel(group.date)}</ThemedText>
+          <ThemedText style={[styles.headerDate, compact && styles.headerDateCompact]}>{formatDateLabel(group.date)}</ThemedText>
         </View>
         <View style={styles.faces}>
           {group.members.map((m, i) => (
@@ -159,6 +166,7 @@ function GroupHeader({ group, currentUserId }: { group: MatchGroup; currentUserI
 
 function ConfirmedBanner({ group }: { group: MatchGroup }) {
   const theme = useTheme();
+  const compact = useCompact();
   const opacity = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.92)).current;
 
@@ -170,7 +178,13 @@ function ConfirmedBanner({ group }: { group: MatchGroup }) {
   }, [opacity, scale]);
 
   return (
-    <Animated.View style={[styles.confirmedBox, { opacity, transform: [{ scale }], borderColor: 'rgba(198,255,61,0.4)' }]}>
+    <Animated.View
+      style={[
+        styles.confirmedBox,
+        compact && styles.confirmedBoxCompact,
+        { opacity, transform: [{ scale }], borderColor: 'rgba(198,255,61,0.4)' },
+      ]}
+    >
       <ThemedText style={styles.confirmedEmoji}>{group.courtBooked ? '🎾🔒' : '🎾'}</ThemedText>
       <View style={{ flex: 1, gap: 2 }}>
         <ThemedText style={[styles.confirmedTitle, { color: theme.primary }]}>
@@ -194,6 +208,7 @@ function TimeProposalBar({
   onPropose: (time: string) => void;
 }) {
   const theme = useTheme();
+  const compact = useCompact();
   const [draftTime, setDraftTime] = useState('');
   const [formatError, setFormatError] = useState(false);
 
@@ -220,10 +235,13 @@ function TimeProposalBar({
   const total = group.members.length;
 
   return (
-    <View style={styles.panel}>
-      <ThemedText type="eyebrow" themeColor="textSecondary">
-        Proposer un horaire
-      </ThemedText>
+    <View style={[styles.panel, compact && styles.panelCompact]}>
+      {/* Sur petit écran, le titre disparaît dès que les cartes de vote suffisent à situer le panneau. */}
+      {!(compact && votesByTime.length > 0) && (
+        <ThemedText type="eyebrow" themeColor="textSecondary">
+          Proposer un horaire
+        </ThemedText>
+      )}
 
       {votesByTime.length > 0 && (
         <>
@@ -236,33 +254,43 @@ function TimeProposalBar({
                   onPress={() => onPropose(time)}
                   style={({ pressed }) => [
                     styles.voteCard,
+                    compact && styles.voteCardCompact,
                     meIncluded && { borderColor: theme.primary, backgroundColor: 'rgba(198,255,61,0.10)' },
                     pressed && { opacity: 0.8 },
                   ]}
                 >
                   <View style={styles.voteTop}>
-                    <ThemedText style={[styles.voteTime, meIncluded && { color: theme.primary }]}>{time}</ThemedText>
+                    <ThemedText style={[styles.voteTime, compact && styles.voteTimeCompact, meIncluded && { color: theme.primary }]}>{time}</ThemedText>
+                    {compact && (
+                      <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 12 }}>
+                        {votes.length}/{total}
+                      </ThemedText>
+                    )}
                     {meIncluded && <ThemedText style={{ color: theme.primary, fontSize: 14, fontWeight: '800' }}>✓</ThemedText>}
                   </View>
                   <View style={styles.track}>
                     <View style={[styles.fill, { width: `${Math.min(100, (votes.length / Math.max(total, 1)) * 100)}%`, backgroundColor: theme.primary }]} />
                   </View>
-                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 12 }}>
-                    {votes.length}/{total} d'accord
-                  </ThemedText>
+                  {!compact && (
+                    <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 12 }}>
+                      {votes.length}/{total} d'accord
+                    </ThemedText>
+                  )}
                 </Pressable>
               );
             })}
           </View>
           <ThemedText themeColor="textSecondary" style={styles.hint}>
-            Touche un horaire pour voter pour lui. Il est validé quand tout le monde est d'accord.
+            {compact
+              ? 'Touche un horaire pour voter.'
+              : "Touche un horaire pour voter pour lui. Il est validé quand tout le monde est d'accord."}
           </ThemedText>
         </>
       )}
 
       <View style={styles.proposalRow}>
         <TextInput
-          style={[fieldStyle, styles.timeInput, { color: theme.text }]}
+          style={[fieldStyle, styles.timeInput, compact && styles.timeInputCompact, { color: theme.text }]}
           placeholder="18:30"
           placeholderTextColor={theme.textSecondary}
           value={draftTime}
@@ -270,7 +298,7 @@ function TimeProposalBar({
           onSubmitEditing={submitDraft}
           maxLength={5}
         />
-        <PrimaryButton label="Proposer" onPress={submitDraft} style={styles.proposeButton} />
+        <PrimaryButton label="Proposer" onPress={submitDraft} style={compact ? styles.proposeButtonCompact : styles.proposeButton} />
       </View>
       {formatError && (
         <ThemedText themeColor="danger" style={styles.error}>
@@ -291,12 +319,13 @@ function CourtBookingBar({
   onConfirm: () => void;
 }) {
   const theme = useTheme();
+  const compact = useCompact();
   const meConfirmed = group.courtBookingVotes.some((v) => v.userId === currentUserId);
   const total = group.members.length;
   const done = group.courtBookingVotes.length;
 
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, compact && styles.panelCompact]}>
       <ThemedText type="eyebrow" themeColor="textSecondary">
         Terrain réservé ?
       </ThemedText>
@@ -614,6 +643,8 @@ const styles = StyleSheet.create({
   },
   headerTop: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headerDate: { fontSize: 26, lineHeight: 30, fontWeight: '500', letterSpacing: -1 },
+  headerCompact: { marginTop: 6, padding: 12, gap: 8 },
+  headerDateCompact: { fontSize: 20, lineHeight: 24 },
   faces: { flexDirection: 'row', alignItems: 'center' },
   faceRing: { borderRadius: 20, borderWidth: 2, borderColor: '#0B1220' },
   avatarRaised: { zIndex: 10 },
@@ -655,6 +686,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     backgroundColor: 'rgba(198,255,61,0.08)',
   },
+  confirmedBoxCompact: { marginTop: 6, padding: 10 },
   confirmedEmoji: { fontSize: 28 },
   confirmedTitle: { fontSize: 16, lineHeight: 21, fontWeight: '600', letterSpacing: -0.3 },
   confirmedSubtitle: { fontSize: 13 },
@@ -688,6 +720,7 @@ const styles = StyleSheet.create({
     borderColor: Glass.line,
     backgroundColor: Glass.card,
   },
+  panelCompact: { marginBottom: 0, padding: 10, gap: 6, borderRadius: 18 },
   voteRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   voteCard: {
     minWidth: 118,
@@ -698,13 +731,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.12)',
     backgroundColor: 'rgba(255,255,255,0.03)',
   },
-  voteTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  voteCardCompact: { minWidth: 104, gap: 4, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
+  voteTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  voteTimeCompact: { fontSize: 18, lineHeight: 22 },
   voteTime: { fontSize: 24, lineHeight: 28, fontWeight: '500', letterSpacing: -1 },
   track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2 },
   proposalRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   timeInput: { width: 110, textAlign: 'center', fontSize: 18, paddingVertical: 12 },
   proposeButton: { flex: 1, minHeight: 48, paddingVertical: 10 },
+  timeInputCompact: { paddingVertical: 8, fontSize: 16 },
+  proposeButtonCompact: { flex: 1, minHeight: 40, paddingVertical: 6 },
   hint: { fontSize: 12, lineHeight: 17 },
   error: { fontSize: 13 },
   dotsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
