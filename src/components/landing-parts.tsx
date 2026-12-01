@@ -6,35 +6,67 @@ import { ThemedText } from '@/components/themed-text';
 import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Carte qui flotte doucement (boucle haut/bas) et reste inclinée. */
+/**
+ * Carte qui flotte nettement : elle monte et descend, dérive de gauche à droite et se balance.
+ * Chaque mouvement a son propre rythme, pour que le déplacement ne paraisse pas mécanique.
+ */
 export function Floating({
   children,
   style,
   rotate = '0deg',
   delay = 0,
-  amplitude = 8,
+  amplitude = 26,
+  drift,
+  sway = 5,
 }: {
   children: ReactNode;
   style?: ViewStyle;
   rotate?: string;
   delay?: number;
+  /** Déplacement vertical (px) de part et d'autre de la position de départ. */
   amplitude?: number;
+  /** Déplacement horizontal (px) ; par défaut proche de l'amplitude. */
+  drift?: number;
+  /** Balancement (degrés) autour de l'inclinaison de départ. */
+  sway?: number;
 }) {
+  const dx = drift ?? amplitude * 0.8;
+  const base = parseFloat(rotate) || 0;
   const y = useRef(new Animated.Value(0)).current;
+  const x = useRef(new Animated.Value(0)).current;
+  const r = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const loop = Animated.loop(
+    // Un aller-retour sinusoïdal en boucle, après un départ décalé.
+    const swing = (value: Animated.Value, duration: number, wait: number) =>
       Animated.sequence([
-        Animated.timing(y, { toValue: -amplitude, duration: 2600, delay, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(y, { toValue: amplitude, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [y, delay, amplitude]);
+        Animated.delay(wait),
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(value, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+            Animated.timing(value, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          ]),
+        ),
+      ]);
+    const loops = [swing(y, 2200, delay), swing(x, 3100, delay + 300), swing(r, 3700, delay + 600)];
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [y, x, r, delay]);
 
   return (
-    <Animated.View style={[styles.floating, style, { transform: [{ translateY: y }, { rotate }] }]}>
+    <Animated.View
+      style={[
+        styles.floating,
+        style,
+        {
+          transform: [
+            { translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-dx, dx] }) },
+            { translateY: y.interpolate({ inputRange: [0, 1], outputRange: [amplitude, -amplitude] }) },
+            { rotate: r.interpolate({ inputRange: [0, 1], outputRange: [`${base - sway}deg`, `${base + sway}deg`] }) },
+          ],
+        },
+      ]}
+    >
       {children}
     </Animated.View>
   );
@@ -209,13 +241,13 @@ export function HeroVisual({ wide }: { wide: boolean }) {
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 160 }}
       />
 
-      <Floating rotate="-4deg" style={{ top: wide ? 44 : 30, left: wide ? 28 : 14, width: wide ? 280 : 232 }}>
+      <Floating rotate="-4deg" drift={wide ? 22 : 12} style={{ top: wide ? 52 : 40, left: wide ? 44 : 28, width: wide ? 280 : 232 }}>
         <MiniGroupCard />
       </Floating>
-      <Floating rotate="3deg" delay={500} style={{ top: wide ? 210 : 190, right: wide ? 26 : 10, width: wide ? 270 : 240 }}>
+      <Floating rotate="3deg" delay={500} drift={wide ? 22 : 12} style={{ top: wide ? 220 : 200, right: wide ? 40 : 26, width: wide ? 270 : 232 }}>
         <MiniChatCard />
       </Floating>
-      <Floating rotate="-2deg" delay={900} amplitude={6} style={{ bottom: wide ? 36 : 26, left: wide ? 70 : 28, width: wide ? 300 : 250 }}>
+      <Floating rotate="-2deg" delay={900} amplitude={18} drift={wide ? 22 : 12} style={{ bottom: wide ? 44 : 36, left: wide ? 70 : 34, width: wide ? 300 : 250 }}>
         <MiniLevelCard />
       </Floating>
     </View>
