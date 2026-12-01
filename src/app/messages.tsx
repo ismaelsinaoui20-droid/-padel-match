@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     borderColor: Glass.line,
     backgroundColor: Glass.card,
   },
-  rowUnread: { borderColor: 'rgba(198,255,61,0.45)', backgroundColor: 'rgba(198,255,61,0.08)' },
+  rowUnread: { borderColor: 'rgba(255,138,61,0.45)', backgroundColor: 'rgba(255,138,61,0.08)' },
   rowBody: { flex: 1, minWidth: 0, gap: 2 },
   rowLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   name: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.4 },

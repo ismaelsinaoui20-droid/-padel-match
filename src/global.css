@@ -11,7 +11,7 @@
 
 html,
 body {
-  background: #070b14;
+  background: #081329;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   font-family: var(--font-body);
@@ -19,7 +19,7 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #243049 transparent;
+  scrollbar-color: #2E4570 transparent;
 }
 
 input,
@@ -30,8 +30,8 @@ textarea {
 
 input:focus,
 textarea:focus {
-  border-color: #c6ff3d !important;
-  box-shadow: 0 0 0 4px rgba(198, 255, 61, 0.14);
+  border-color: #FF8A3D !important;
+  box-shadow: 0 0 0 4px rgba(255,138,61, 0.14);
 }
 
 [role='button'],

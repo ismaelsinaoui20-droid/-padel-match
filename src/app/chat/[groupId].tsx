@@ -182,7 +182,7 @@ function ConfirmedBanner({ group }: { group: MatchGroup }) {
       style={[
         styles.confirmedBox,
         compact && styles.confirmedBoxCompact,
-        { opacity, transform: [{ scale }], borderColor: 'rgba(198,255,61,0.4)' },
+        { opacity, transform: [{ scale }], borderColor: 'rgba(255,138,61,0.4)' },
       ]}
     >
       <ThemedText style={styles.confirmedEmoji}>{group.courtBooked ? '🎾🔒' : '🎾'}</ThemedText>
@@ -255,7 +255,7 @@ function TimeProposalBar({
                   style={({ pressed }) => [
                     styles.voteCard,
                     compact && styles.voteCardCompact,
-                    meIncluded && { borderColor: theme.primary, backgroundColor: 'rgba(198,255,61,0.10)' },
+                    meIncluded && { borderColor: theme.primary, backgroundColor: 'rgba(255,138,61,0.10)' },
                     pressed && { opacity: 0.8 },
                   ]}
                 >
@@ -559,7 +559,7 @@ export default function ChatScreen() {
                       mine
                         ? { backgroundColor: theme.primary, borderBottomRightRadius: 6 }
                         : { backgroundColor: 'rgba(255,255,255,0.07)', borderBottomLeftRadius: 6 },
-                      isAdminMessage && { borderWidth: 1, borderColor: 'rgba(198,255,61,0.45)' },
+                      isAdminMessage && { borderWidth: 1, borderColor: 'rgba(255,138,61,0.45)' },
                     ]}
                   >
                     <ThemedText style={{ color: mine ? theme.textOnPrimary : theme.text, fontSize: 15, lineHeight: 21 }}>
@@ -646,7 +646,7 @@ const styles = StyleSheet.create({
   headerCompact: { marginTop: 6, padding: 12, gap: 8 },
   headerDateCompact: { fontSize: 20, lineHeight: 24 },
   faces: { flexDirection: 'row', alignItems: 'center' },
-  faceRing: { borderRadius: 20, borderWidth: 2, borderColor: '#0B1220' },
+  faceRing: { borderRadius: 20, borderWidth: 2, borderColor: '#0C1A36' },
   avatarRaised: { zIndex: 10 },
   avatarSelf: { cursor: 'auto' },
   tooltipAnchor: { position: 'absolute', width: 220, pointerEvents: 'none' },
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: Glass.line,
-    backgroundColor: '#101828',
+    backgroundColor: '#11213F',
   },
   tooltipText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   stepper: { flexDirection: 'row', alignItems: 'center' },
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 20,
     borderWidth: 1,
-    backgroundColor: 'rgba(198,255,61,0.08)',
+    backgroundColor: 'rgba(255,138,61,0.08)',
   },
   confirmedBoxCompact: { marginTop: 6, padding: 10 },
   confirmedEmoji: { fontSize: 28 },
@@ -706,8 +706,8 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(198,255,61,0.3)',
-    backgroundColor: 'rgba(198,255,61,0.06)',
+    borderColor: 'rgba(255,138,61,0.3)',
+    backgroundColor: 'rgba(255,138,61,0.06)',
   },
 
   panel: {
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
   locked: { padding: 14, alignItems: 'center' },
   lockedText: { fontSize: 14 },
 
-  menuOverlay: { flex: 1, backgroundColor: 'rgba(3,6,12,0.7)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  menuOverlay: { flex: 1, backgroundColor: 'rgba(3,8,20,0.7)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   menuCard: {
     width: '100%',
     maxWidth: 320,
@@ -762,7 +762,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: Glass.line,
-    backgroundColor: '#101828',
+    backgroundColor: '#11213F',
   },
   menuHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   menuItem: { paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' },

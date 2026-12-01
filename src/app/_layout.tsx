@@ -34,7 +34,7 @@ export default function RootLayout() {
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: 'transparent' },
-              headerStyle: { backgroundColor: 'rgba(7,11,20,0.85)' },
+              headerStyle: { backgroundColor: 'rgba(8,19,41,0.85)' },
               headerTintColor: theme.text,
               headerShadowVisible: false,
               headerTitleStyle: { fontFamily: DisplayFont, fontWeight: '600' },

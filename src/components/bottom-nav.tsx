@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: Glass.line,
-    backgroundColor: 'rgba(16,24,40,0.92)',
+    backgroundColor: 'rgba(17,33,63,0.92)',
     ...Platform.select({
       web: { boxShadow: '0 20px 50px -12px rgba(0,0,0,0.8)', backdropFilter: 'blur(18px)' } as object,
       default: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 10 },

@@ -44,7 +44,8 @@ export default function Landing() {
             <View style={styles.nav}>
               <View style={styles.brand}>
                 <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="cover" />
-                <ThemedText style={styles.brandText}>Padel Match</ThemedText>
+                {/* Sur téléphone, le nom ne tient pas à côté des deux boutons : le logo suffit. */}
+                {width >= 440 && <ThemedText style={styles.brandText}>Padel Match</ThemedText>}
               </View>
               {wide && (
                 <View style={styles.navLinks}>
@@ -164,10 +165,10 @@ export default function Landing() {
             <View style={[styles.bento, wide && { flexDirection: 'row' }]}>
               <View style={[styles.col, wide && { flex: 1.4 }]}>
                 <LinearGradient
-                  colors={['rgba(198,255,61,0.16)', 'rgba(198,255,61,0.02)']}
+                  colors={['rgba(255,138,61,0.16)', 'rgba(255,138,61,0.02)']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={[styles.bentoCard, { borderColor: 'rgba(198,255,61,0.25)', minHeight: wide ? 260 : 220 }]}
+                  style={[styles.bentoCard, { borderColor: 'rgba(255,138,61,0.25)', minHeight: wide ? 260 : 220 }]}
                 >
                   <ThemedText style={styles.bentoIcon}>🎯</ThemedText>
                   <ThemedText style={styles.cardTitle}>Matching par niveau et par région</ThemedText>
@@ -229,8 +230,8 @@ export default function Landing() {
                   style={[
                     styles.levelPill,
                     {
-                      borderColor: `rgba(198,255,61,${0.15 + i * 0.12})`,
-                      backgroundColor: `rgba(198,255,61,${0.02 + i * 0.03})`,
+                      borderColor: `rgba(255,138,61,${0.15 + i * 0.12})`,
+                      backgroundColor: `rgba(255,138,61,${0.02 + i * 0.03})`,
                     },
                   ]}
                 >
@@ -243,7 +244,7 @@ export default function Landing() {
           {/* ───── CTA FINAL ───── */}
           <View style={styles.section}>
             <LinearGradient
-              colors={['#C6FF3D', '#9BE04A']}
+              colors={['#FF8A3D', '#FF6A2B']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={[styles.finalCta, { padding: wide ? 64 : 28 }]}
@@ -302,7 +303,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: Glass.line,
-    backgroundColor: 'rgba(16,24,40,0.6)',
+    backgroundColor: 'rgba(17,33,63,0.6)',
     ...Platform.select({ web: { backdropFilter: 'blur(16px)' } as object, default: {} }),
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -353,7 +354,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     alignItems: 'center',
-    backgroundColor: '#0A0F1C',
+    backgroundColor: '#0A1630',
     paddingVertical: 16,
     paddingHorizontal: 30,
     borderRadius: 999,

@@ -5,29 +5,29 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     text: '#F4F7FF',
-    background: '#070B14',
-    backgroundElement: '#101828',
-    backgroundSelected: '#1B2A12',
-    textSecondary: '#8D9BB5',
-    primary: '#C6FF3D',
-    primaryStrong: '#C6FF3D',
-    textOnPrimary: '#0A1200',
-    border: '#1E2A40',
-    danger: '#FF6B6B',
-    accent: '#FF7A3D',
+    background: '#081329',
+    backgroundElement: '#11213F',
+    backgroundSelected: '#3A2515',
+    textSecondary: '#A3B5D3',
+    primary: '#FF8A3D',
+    primaryStrong: '#FF8A3D',
+    textOnPrimary: '#1F0B00',
+    border: '#22375C',
+    danger: '#FF5C7A',
+    accent: '#FFD23F',
   },
   dark: {
     text: '#F4F7FF',
-    background: '#070B14',
-    backgroundElement: '#101828',
-    backgroundSelected: '#1B2A12',
-    textSecondary: '#8D9BB5',
-    primary: '#C6FF3D',
-    primaryStrong: '#C6FF3D',
-    textOnPrimary: '#0A1200',
-    border: '#1E2A40',
-    danger: '#FF6B6B',
-    accent: '#FF7A3D',
+    background: '#081329',
+    backgroundElement: '#11213F',
+    backgroundSelected: '#3A2515',
+    textSecondary: '#A3B5D3',
+    primary: '#FF8A3D',
+    primaryStrong: '#FF8A3D',
+    textOnPrimary: '#1F0B00',
+    border: '#22375C',
+    danger: '#FF5C7A',
+    accent: '#FFD23F',
   },
 } as const;
 
@@ -65,8 +65,8 @@ export const Spacing = {
 
 /** Verre dépoli sombre utilisé par cartes, nav et champs. */
 export const Glass = {
-  card: 'rgba(16,24,40,0.72)',
-  field: 'rgba(7,11,20,0.6)',
+  card: 'rgba(17,33,63,0.72)',
+  field: 'rgba(8,19,41,0.6)',
   line: 'rgba(255,255,255,0.08)',
 } as const;
 

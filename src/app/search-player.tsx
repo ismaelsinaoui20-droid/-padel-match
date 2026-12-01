@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 28, lineHeight: 34 },
   input: {
-    backgroundColor: 'rgba(7,11,20,0.6)',
+    backgroundColor: 'rgba(8,19,41,0.6)',
     borderWidth: 1,
     borderRadius: 16,
     padding: Spacing.three,

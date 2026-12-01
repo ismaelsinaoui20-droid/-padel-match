@@ -55,7 +55,7 @@ export function Reveal({ children, delay = 0, style }: { children: ReactNode; de
   );
 }
 
-const AVATAR_COLORS = ['#C6FF3D', '#FF7A3D', '#6FD3FF', '#B79CFF'];
+const AVATAR_COLORS = ['#FF8A3D', '#6FD3FF', '#B79CFF', '#FFD166'];
 
 export function Avatar({ letter, index, size = 34, empty }: { letter?: string; index: number; size?: number; empty?: boolean }) {
   const theme = useTheme();
@@ -68,7 +68,7 @@ export function Avatar({ letter, index, size = 34, empty }: { letter?: string; i
           borderRadius: size / 2,
           borderWidth: 1.5,
           borderStyle: 'dashed',
-          borderColor: 'rgba(198,255,61,0.55)',
+          borderColor: 'rgba(255,138,61,0.55)',
           marginLeft: index === 0 ? 0 : -8,
           alignItems: 'center',
           justifyContent: 'center',
@@ -86,13 +86,13 @@ export function Avatar({ letter, index, size = 34, empty }: { letter?: string; i
         borderRadius: size / 2,
         backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length],
         borderWidth: 2,
-        borderColor: '#101828',
+        borderColor: '#11213F',
         marginLeft: index === 0 ? 0 : -8,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <ThemedText style={{ color: '#0A1200', fontSize: size * 0.4, lineHeight: size * 0.5, fontWeight: '700' }}>{letter}</ThemedText>
+      <ThemedText style={{ color: '#1F0B00', fontSize: size * 0.4, lineHeight: size * 0.5, fontWeight: '700' }}>{letter}</ThemedText>
     </View>
   );
 }
@@ -106,7 +106,7 @@ export function MiniGroupCard() {
         <ThemedText type="eyebrow" themeColor="textSecondary">
           Samedi 14
         </ThemedText>
-        <View style={[styles.tag, { backgroundColor: 'rgba(198,255,61,0.14)' }]}>
+        <View style={[styles.tag, { backgroundColor: 'rgba(255,138,61,0.14)' }]}>
           <ThemedText type="eyebrow" style={{ color: theme.primary, fontSize: 10 }}>
             P100
           </ThemedText>
@@ -144,7 +144,7 @@ export function MiniChatCard() {
           Parfait pour moi 👌
         </ThemedText>
       </View>
-      <View style={[styles.tag, { alignSelf: 'flex-start', backgroundColor: 'rgba(198,255,61,0.14)', paddingVertical: 6, paddingHorizontal: 10 }]}>
+      <View style={[styles.tag, { alignSelf: 'flex-start', backgroundColor: 'rgba(255,138,61,0.14)', paddingVertical: 6, paddingHorizontal: 10 }]}>
         <ThemedText type="small" style={{ color: theme.primary, fontWeight: '600' }}>
           🔒 Confirmé · 18h00
         </ThemedText>
@@ -191,7 +191,7 @@ export function HeroVisual({ wide }: { wide: boolean }) {
   return (
     <View style={[styles.hero, { height: h }]}>
       <LinearGradient
-        colors={['#0F2A36', '#10353A', '#0B1822']}
+        colors={['#142C57', '#1B3A73', '#0E1D3C']}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -205,7 +205,7 @@ export function HeroVisual({ wide }: { wide: boolean }) {
         <View style={[styles.courtLine, { top: '24%', bottom: '24%', left: '50%', width: 2 }]} />
       </View>
       <LinearGradient
-        colors={['rgba(7,11,20,0)', 'rgba(7,11,20,0.75)']}
+        colors={['rgba(8,19,41,0)', 'rgba(8,19,41,0.75)']}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 160 }}
       />
 
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     width: 360,
     height: 360,
     borderRadius: 180,
-    backgroundColor: 'rgba(198,255,61,0.07)',
+    backgroundColor: 'rgba(255,138,61,0.07)',
   },
   sunCore: {
     position: 'absolute',
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(198,255,61,0.10)',
+    backgroundColor: 'rgba(255,138,61,0.10)',
   },
   court: {
     position: 'absolute',
@@ -276,9 +276,9 @@ const styles = StyleSheet.create({
     left: '10%',
     right: '10%',
     borderWidth: 2,
-    borderColor: 'rgba(198,255,61,0.22)',
+    borderColor: 'rgba(255,138,61,0.22)',
     borderRadius: 6,
     transform: [{ perspective: 800 }, { rotateX: '52deg' }],
   },
-  courtLine: { position: 'absolute', backgroundColor: 'rgba(198,255,61,0.22)' },
+  courtLine: { position: 'absolute', backgroundColor: 'rgba(255,138,61,0.22)' },
 });

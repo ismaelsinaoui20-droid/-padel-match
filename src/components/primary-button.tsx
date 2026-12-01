@@ -63,9 +63,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   glow: Platform.select({
-    web: { boxShadow: '0 10px 40px -8px rgba(198,255,61,0.45)' },
+    web: { boxShadow: '0 10px 40px -8px rgba(255,138,61,0.45)' },
     default: {
-      shadowColor: '#C6FF3D',
+      shadowColor: '#FF8A3D',
       shadowOpacity: 0.4,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 6 },
