@@ -6,6 +6,7 @@ import type { Socket } from 'socket.io-client';
 
 import { Avatar } from '@/components/avatar';
 import { NoTranslate } from '@/components/no-translate';
+import { PlayerMenu } from '@/components/player-menu';
 import { fieldStyle } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Glass } from '@/constants/theme';
@@ -24,6 +25,7 @@ export default function DirectChatScreen() {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const { listProps, stickToBottom } = useStickToBottom<DirectMessage>();
 
@@ -63,7 +65,14 @@ export default function DirectChatScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.column}>
         <View style={styles.header}>
-          <Avatar id={userId ?? ''} name={name ?? ''} size={46} />
+          <Pressable
+            onPress={() => setMenuOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Enregistrer ou signaler ${name ?? 'ce joueur'}`}
+            style={({ pressed }) => pressed && { opacity: 0.7 }}
+          >
+            <Avatar id={userId ?? ''} name={name ?? ''} size={46} />
+          </Pressable>
           <View style={{ flex: 1, gap: 2 }}>
             <ThemedText type="eyebrow" style={{ color: theme.primary }}>
               Message à
@@ -101,7 +110,16 @@ export default function DirectChatScreen() {
                   </ThemedText>
                 )}
                 <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
-                  {!isMe && <Avatar id={item.senderId} name={name ?? ''} size={30} />}
+                  {!isMe && (
+                    <Pressable
+                      onPress={() => setMenuOpen(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Enregistrer ou signaler ${name ?? 'ce joueur'}`}
+                      style={({ pressed }) => pressed && { opacity: 0.7 }}
+                    >
+                      <Avatar id={item.senderId} name={name ?? ''} size={30} />
+                    </Pressable>
+                  )}
                   <View style={{ maxWidth: '78%', gap: 3, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
                     <View
                       style={[
@@ -157,6 +175,10 @@ export default function DirectChatScreen() {
           </Pressable>
         </View>
       </View>
+
+      {menuOpen && userId && (
+        <PlayerMenu token={token} player={{ id: userId, name: name ?? 'Joueur' }} onClose={() => setMenuOpen(false)} />
+      )}
     </KeyboardAvoidingView>
   );
 }
