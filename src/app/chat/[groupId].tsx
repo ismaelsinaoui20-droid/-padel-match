@@ -7,6 +7,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   useWindowDimensions,
@@ -31,7 +32,20 @@ import { formatClock, formatDateLabel } from '@/lib/format-date';
 import { mergeMessages } from '@/lib/merge-messages';
 import { createChatSocket } from '@/lib/socket';
 
-const TIME_PATTERN = /^([0-1]\d|2[0-3]):([0-5]\d)$/;
+/** Créneaux proposables : toutes les 30 minutes, de 08:00 à 23:30, rangés par moment de la journée. */
+function slotsBetween(fromHour: number, toHour: number): string[] {
+  const out: string[] = [];
+  for (let h = fromHour; h < toHour; h++) {
+    const hh = String(h).padStart(2, '0');
+    out.push(`${hh}:00`, `${hh}:30`);
+  }
+  return out;
+}
+const TIME_PERIODS = [
+  { label: 'Matin', slots: slotsBetween(8, 12) },
+  { label: 'Après-midi', slots: slotsBetween(12, 18) },
+  { label: 'Soir', slots: slotsBetween(18, 24) },
+];
 
 /** Sur les petits écrans (téléphones), les panneaux se resserrent pour laisser la place aux messages. */
 function useCompact() {
@@ -198,6 +212,74 @@ function ConfirmedBanner({ group }: { group: MatchGroup }) {
   );
 }
 
+/** Grille des horaires : toucher un créneau le propose (ou vote pour lui s'il est déjà proposé). */
+function TimePickerModal({
+  dateLabel,
+  proposed,
+  onPick,
+  onClose,
+}: {
+  dateLabel: string;
+  proposed: Set<string>;
+  onPick: (time: string) => void;
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const { height } = useWindowDimensions();
+
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.menuOverlay} onPress={onClose}>
+        <Pressable style={[styles.pickerCard, { maxHeight: height * 0.86 }]} onPress={() => {}}>
+          <View style={styles.pickerHead}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <ThemedText type="eyebrow" style={{ color: theme.primary }}>
+                {dateLabel}
+              </ThemedText>
+              <ThemedText style={styles.pickerTitle}>Choisis un horaire</ThemedText>
+            </View>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={8} style={styles.pickerClose}>
+              <ThemedText themeColor="textSecondary" style={{ fontSize: 16, lineHeight: 18 }}>
+                ✕
+              </ThemedText>
+            </Pressable>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+            {TIME_PERIODS.map((period) => (
+              <View key={period.label} style={{ gap: 8 }}>
+                <ThemedText type="eyebrow" themeColor="textSecondary" style={{ fontSize: 11 }}>
+                  {period.label}
+                </ThemedText>
+                <View style={styles.slotGrid}>
+                  {period.slots.map((time) => {
+                    const isProposed = proposed.has(time);
+                    return (
+                      <Pressable
+                        key={time}
+                        onPress={() => onPick(time)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Proposer ${time}`}
+                        style={({ pressed }) => [
+                          styles.slot,
+                          isProposed && { borderColor: theme.primary, backgroundColor: 'rgba(255,138,61,0.12)' },
+                          pressed && { opacity: 0.7, transform: [{ scale: 0.96 }] },
+                        ]}
+                      >
+                        <ThemedText style={[styles.slotText, isProposed && { color: theme.primary }]}>{time}</ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 function TimeProposalBar({
   group,
   currentUserId,
@@ -209,8 +291,7 @@ function TimeProposalBar({
 }) {
   const theme = useTheme();
   const compact = useCompact();
-  const [draftTime, setDraftTime] = useState('');
-  const [formatError, setFormatError] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const votesByTime = useMemo(() => {
     const map = new Map<string, TimeVote[]>();
@@ -222,16 +303,6 @@ function TimeProposalBar({
     return [...map.entries()].sort((a, b) => b[1].length - a[1].length);
   }, [group.timeVotes]);
 
-  function submitDraft() {
-    if (!TIME_PATTERN.test(draftTime)) {
-      setFormatError(true);
-      return;
-    }
-    setFormatError(false);
-    onPropose(draftTime);
-    setDraftTime('');
-  }
-
   const total = group.members.length;
 
   return (
@@ -239,7 +310,7 @@ function TimeProposalBar({
       {/* Sur petit écran, le titre disparaît dès que les cartes de vote suffisent à situer le panneau. */}
       {!(compact && votesByTime.length > 0) && (
         <ThemedText type="eyebrow" themeColor="textSecondary">
-          Proposer un horaire
+          Horaire du match
         </ThemedText>
       )}
 
@@ -288,22 +359,22 @@ function TimeProposalBar({
         </>
       )}
 
-      <View style={styles.proposalRow}>
-        <TextInput
-          style={[fieldStyle, styles.timeInput, compact && styles.timeInputCompact, { color: theme.text }]}
-          placeholder="18:30"
-          placeholderTextColor={theme.textSecondary}
-          value={draftTime}
-          onChangeText={setDraftTime}
-          onSubmitEditing={submitDraft}
-          maxLength={5}
+      <PrimaryButton
+        label="Proposer un horaire"
+        onPress={() => setPickerOpen(true)}
+        style={compact ? styles.proposeButtonCompact : styles.proposeButton}
+      />
+
+      {pickerOpen && (
+        <TimePickerModal
+          dateLabel={formatDateLabel(group.date)}
+          proposed={new Set(votesByTime.map(([time]) => time))}
+          onPick={(time) => {
+            setPickerOpen(false);
+            onPropose(time);
+          }}
+          onClose={() => setPickerOpen(false)}
         />
-        <PrimaryButton label="Proposer" onPress={submitDraft} style={compact ? styles.proposeButtonCompact : styles.proposeButton} />
-      </View>
-      {formatError && (
-        <ThemedText themeColor="danger" style={styles.error}>
-          Format attendu : HH:MM (ex: 18:30)
-        </ThemedText>
       )}
     </View>
   );
@@ -737,13 +808,41 @@ const styles = StyleSheet.create({
   voteTime: { fontSize: 24, lineHeight: 28, fontWeight: '500', letterSpacing: -1 },
   track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2 },
-  proposalRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  timeInput: { width: 110, textAlign: 'center', fontSize: 18, paddingVertical: 12 },
-  proposeButton: { flex: 1, minHeight: 48, paddingVertical: 10 },
-  timeInputCompact: { paddingVertical: 8, fontSize: 16 },
-  proposeButtonCompact: { flex: 1, minHeight: 40, paddingVertical: 6 },
+  proposeButton: { minHeight: 48, paddingVertical: 10 },
+  proposeButtonCompact: { minHeight: 44, paddingVertical: 8 },
   hint: { fontSize: 12, lineHeight: 17 },
-  error: { fontSize: 13 },
+  pickerCard: {
+    width: '100%',
+    maxWidth: 380,
+    gap: 14,
+    padding: 18,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: '#11213F',
+  },
+  pickerHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  pickerTitle: { fontSize: 24, lineHeight: 28, fontWeight: '500', letterSpacing: -0.8 },
+  pickerClose: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  slot: {
+    flexBasis: '22%',
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingVertical: 11,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
+  slotText: { fontSize: 16, lineHeight: 20, fontWeight: '500' },
   dotsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   courtDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
 
