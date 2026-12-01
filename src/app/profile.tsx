@@ -247,13 +247,6 @@ export default function ProfileScreen() {
     setStep((s) => s + 1);
   }
 
-  /** Revient à la question d'avant en annulant la dernière réponse. */
-  function goBack() {
-    if (step === 0) return;
-    setAnswers((prev) => prev.slice(0, -1));
-    setStep((s) => s - 1);
-  }
-
   async function handleConfirm() {
     if (!token || !estimatedLevel) return;
     setError(null);
@@ -319,10 +312,6 @@ export default function ProfileScreen() {
               ))}
             </View>
           </Card>
-
-          {step > 0 && (
-            <PrimaryButton label="← Question précédente" variant="ghost" onPress={goBack} style={styles.ghost} />
-          )}
         </>
       ) : (
         <Card style={styles.card}>
@@ -419,7 +408,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.05)',
   },
   optionText: { flex: 1, fontSize: 15, lineHeight: 21 },
-  ghost: { alignSelf: 'center' },
   levels: { flexDirection: 'row', gap: 6 },
   level: {
     flex: 1,
