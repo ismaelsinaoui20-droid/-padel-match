@@ -79,6 +79,11 @@ export default function AdminBannedScreen() {
                 {p.level}
               </ThemedText>
             )}
+            {p.banReason ? (
+              <ThemedText themeColor="textSecondary" style={styles.detail}>
+                Motif : {p.banReason}
+              </ThemedText>
+            ) : null}
           </View>
           <Badge label="Banni" tone="danger" />
         </View>

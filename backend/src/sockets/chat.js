@@ -24,13 +24,19 @@ async function loadCourtVotes(groupId) {
 }
 
 function registerChatSockets(io) {
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const payload = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
       socket.userId = payload.userId;
-      next();
     } catch {
-      next(new Error('Invalid or expired token'));
+      return next(new Error('Invalid or expired token'));
+    }
+    try {
+      const account = await prisma.user.findUnique({ where: { id: socket.userId }, select: { isBanned: true } });
+      if (account?.isBanned) return next(new Error('Compte banni'));
+      next();
+    } catch (err) {
+      next(err);
     }
   });
 

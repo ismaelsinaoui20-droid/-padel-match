@@ -52,10 +52,6 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
-  if (user.isBanned) {
-    return res.status(403).json({ error: 'Votre compte a été banni suite à un signalement.' });
-  }
-
   res.json({ token: signToken(user.id), user: toPublicUser(user) });
 });
 
@@ -68,9 +64,6 @@ router.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
     return res.json({ expiresInMinutes: 15 });
-  }
-  if (user.isBanned) {
-    return res.status(403).json({ error: 'Ce compte a été banni. Réinitialisation impossible.' });
   }
 
   const resetCode = String(Math.floor(100000 + Math.random() * 900000));

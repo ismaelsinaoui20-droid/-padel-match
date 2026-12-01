@@ -30,7 +30,7 @@ export default function AdminReportsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [banned, setBanned] = useState<Set<string>>(new Set());
-  const [confirmTarget, setConfirmTarget] = useState<{ id: string; name: string } | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<{ id: string; name: string; reason: string } | null>(null);
   const [isBanning, setIsBanning] = useState(false);
 
   useFocusEffect(
@@ -52,7 +52,7 @@ export default function AdminReportsScreen() {
     if (!token || !confirmTarget) return;
     setIsBanning(true);
     try {
-      await api.banPlayer(token, confirmTarget.id);
+      await api.banPlayer(token, confirmTarget.id, confirmTarget.reason);
       setBanned((prev) => new Set([...prev, confirmTarget.id]));
       setConfirmTarget(null);
     } catch (e) {
@@ -125,7 +125,7 @@ export default function AdminReportsScreen() {
                 <PrimaryButton
                   label="Bannir le joueur"
                   variant="danger"
-                  onPress={() => setConfirmTarget({ id: r.reportedUser.id, name: r.reportedUser.name })}
+                  onPress={() => setConfirmTarget({ id: r.reportedUser.id, name: r.reportedUser.name, reason: r.reason })}
                 />
               )}
             </View>

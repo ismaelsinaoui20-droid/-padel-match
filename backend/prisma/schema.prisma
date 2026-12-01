@@ -33,6 +33,7 @@ model User {
   availableDates String[] @default([])
   isAdmin        Boolean  @default(false)
   isBanned       Boolean  @default(false)
+  banReason      String?
   createdAt      DateTime @default(now())
   resetCode           String?
   resetCodeExpiresAt  DateTime?

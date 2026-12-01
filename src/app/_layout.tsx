@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Ambient } from '@/components/ambient';
 import { BackButton } from '@/components/back-button';
+import { BannedOverlay } from '@/components/banned-screen';
 import { BottomNav } from '@/components/bottom-nav';
 import { Colors, DisplayFont } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth-context';
@@ -68,6 +69,7 @@ export default function RootLayout() {
             <Stack.Screen name="dm/[userId]" options={titled('Discussion privée')} />
           </Stack>
           <BottomNav />
+          <BannedOverlay />
         </View>
       </AuthProvider>
     </ThemeProvider>

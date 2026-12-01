@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { api, type User } from '@/lib/api';
+import { api, setBannedHandler, type User } from '@/lib/api';
 import { storage } from '@/lib/storage';
 
 const TOKEN_KEY = 'padel-match-token';
@@ -38,6 +38,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     })();
   }, []);
+
+  // Si le serveur dit « compte banni » pendant l'utilisation, on recharge le profil : l'écran de bannissement apparaît.
+  useEffect(() => {
+    if (!token) return;
+    setBannedHandler(() => {
+      api
+        .getMe(token)
+        .then(setUser)
+        .catch(() => {});
+    });
+    return () => setBannedHandler(null);
+  }, [token]);
 
   async function signIn(email: string, password: string) {
     const { token: newToken, user: newUser } = await api.login(email, password);

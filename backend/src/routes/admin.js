@@ -50,11 +50,19 @@ router.post('/players/:playerId/ban', requireAuth, requireAdmin, async (req, res
   const user = await prisma.user.findUnique({ where: { id: playerId } });
   if (!user || user.isAdmin) return res.status(404).json({ error: 'Joueur introuvable' });
 
+  // Motif affiché au joueur banni : celui choisi par l'admin, sinon celui du dernier signalement.
+  const given = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  let banReason = given || null;
+  if (!banReason) {
+    const lastReport = await prisma.playerReport.findFirst({ where: { reportedUserId: playerId }, orderBy: { createdAt: 'desc' } });
+    banReason = lastReport ? lastReport.reason : null;
+  }
+
   // Trouver les groupes du joueur avant de le retirer
   const memberships = await prisma.matchGroupMember.findMany({ where: { userId: playerId }, select: { groupId: true } });
   const groupIds = memberships.map((m) => m.groupId);
 
-  await prisma.user.update({ where: { id: playerId }, data: { isBanned: true } });
+  await prisma.user.update({ where: { id: playerId }, data: { isBanned: true, banReason } });
 
   // Supprimer les votes du joueur dans ces groupes
   await prisma.timeVote.deleteMany({ where: { userId: playerId } });

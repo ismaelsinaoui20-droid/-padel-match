@@ -11,6 +11,8 @@ export type User = {
   level: Level | null;
   availableDates: string[];
   isAdmin: boolean;
+  isBanned: boolean;
+  banReason: string | null;
 };
 
 export type MatchGroupMember = {
@@ -86,6 +88,12 @@ class ApiError extends Error {
   }
 }
 
+/** Appelé quand le serveur répond « compte banni » : l'app recharge le profil pour afficher l'écran de bannissement. */
+let onBanned: (() => void) | null = null;
+export function setBannedHandler(handler: (() => void) | null) {
+  onBanned = handler;
+}
+
 async function request<T>(
   path: string,
   options: { method?: string; token?: string | null; body?: unknown } = {}
@@ -101,6 +109,7 @@ async function request<T>(
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 403 && data.banned) onBanned?.();
     throw new ApiError(response.status, data.error ?? 'Request failed');
   }
   return data as T;
@@ -188,8 +197,8 @@ export const api = {
   getAdminReports: (token: string) =>
     request<{ reports: Array<{ id: string; reason: string; createdAt: string; reportedUser: { id: string; name: string; email: string; isBanned: boolean }; user: { id: string; name: string } }> }>('/admin/reports', { token }),
 
-  banPlayer: (token: string, playerId: string) =>
-    request<{ ok: boolean }>(`/admin/players/${playerId}/ban`, { method: 'POST', token }),
+  banPlayer: (token: string, playerId: string, reason?: string) =>
+    request<{ ok: boolean }>(`/admin/players/${playerId}/ban`, { method: 'POST', token, body: { reason } }),
 
   addPlayerToGroup: (
     token: string,

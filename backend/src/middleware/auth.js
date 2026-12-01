@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Missing authorization token' });
@@ -11,10 +11,17 @@ function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = payload.userId;
-    next();
   } catch {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    return res.status(401).json({ error: 'Invalid or expired token' });
   }
+
+  // Joueur banni : seul « mon profil » reste accessible, pour que l'app puisse afficher l'écran de bannissement.
+  const account = await prisma.user.findUnique({ where: { id: req.userId }, select: { isBanned: true } });
+  const readsOwnProfile = req.method === 'GET' && req.baseUrl === '/profile' && req.path === '/me';
+  if (account?.isBanned && !readsOwnProfile) {
+    return res.status(403).json({ error: 'Compte banni', banned: true });
+  }
+  next();
 }
 
 async function requireAdmin(req, res, next) {
