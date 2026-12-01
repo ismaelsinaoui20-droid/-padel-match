@@ -1,21 +1,15 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Card } from '@/components/card';
+import { AuthShell } from '@/components/auth-shell';
 import { PasswordInput } from '@/components/password-input';
 import { PrimaryButton } from '@/components/primary-button';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 
 export default function AdminLoginScreen() {
   const { signIn, signOut } = useAuth();
-  const theme = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -40,77 +34,33 @@ export default function AdminLoginScreen() {
   }
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.hero}>
-          <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="contain" />
-          <ThemedText themeColor="textSecondary" style={styles.tagline}>
-            Accès réservé à l'administration
-          </ThemedText>
-        </ThemedView>
+    <AuthShell
+      eyebrow="Administration"
+      title="Espace"
+      accent="admin"
+      tagline="Accès réservé à l'équipe Padel Match."
+    >
+      <TextField
+        placeholder="Email administrateur"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+      />
+      <PasswordInput placeholder="Mot de passe" value={password} onChangeText={setPassword} />
 
-        <Card style={styles.card}>
-          <ThemedText type="subtitle" style={styles.cardTitle}>
-            Connexion administrateur
-          </ThemedText>
+      {error && (
+        <ThemedText themeColor="danger" type="small">
+          {error}
+        </ThemedText>
+      )}
 
-          <TextInput
-            style={[styles.input, { borderColor: theme.border, color: theme.text }]}
-            placeholder="Email administrateur"
-            placeholderTextColor={theme.textSecondary}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <PasswordInput placeholder="Mot de passe" value={password} onChangeText={setPassword} />
-
-          {error && (
-            <ThemedText themeColor="danger" style={styles.error}>
-              {error}
-            </ThemedText>
-          )}
-
-          <PrimaryButton
-            label={isSubmitting ? 'Connexion...' : 'Se connecter'}
-            onPress={handleSubmit}
-            disabled={isSubmitting}
-            style={styles.submit}
-          />
-        </Card>
-      </SafeAreaView>
-    </ThemedView>
+      <PrimaryButton
+        label={isSubmitting ? 'Connexion...' : 'Se connecter'}
+        arrow
+        onPress={handleSubmit}
+        disabled={isSubmitting}
+      />
+    </AuthShell>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  hero: { alignItems: 'center', gap: Spacing.two },
-  logo: {
-    width: 120,
-    height: 120,
-    borderRadius: 24,
-    marginBottom: Spacing.two,
-  },
-  tagline: { textAlign: 'center', fontSize: 16 },
-  card: { gap: Spacing.three },
-  cardTitle: { fontSize: 22, lineHeight: 28, marginBottom: Spacing.one },
-  input: {
-    backgroundColor: 'rgba(8,19,41,0.6)',
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: Spacing.three,
-    fontSize: 16,
-  },
-  error: { fontSize: 14 },
-  submit: { marginTop: Spacing.one },
-});

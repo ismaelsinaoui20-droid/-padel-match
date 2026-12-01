@@ -9,7 +9,7 @@ type PrimaryButtonProps = {
   onPress?: () => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
-  variant?: 'solid' | 'outline' | 'ghost';
+  variant?: 'solid' | 'outline' | 'ghost' | 'danger';
   /** Flèche dans un rond à droite (style CTA landing). */
   arrow?: boolean;
 };
@@ -30,12 +30,17 @@ export function PrimaryButton({ label, onPress, disabled, style, variant = 'soli
           borderColor: 'rgba(255,255,255,0.18)',
         },
         variant === 'ghost' && { backgroundColor: 'transparent' },
+        variant === 'danger' && {
+          backgroundColor: 'rgba(255,92,122,0.12)',
+          borderWidth: 1,
+          borderColor: 'rgba(255,92,122,0.5)',
+        },
         pressed && !disabled && { transform: [{ scale: 0.97 }], opacity: 0.9 },
         disabled && { opacity: 0.4 },
         style,
       ]}
     >
-      <ThemedText type="smallBold" style={[styles.label, { color: solid ? theme.textOnPrimary : theme.text }]}>
+      <ThemedText type="smallBold" style={[styles.label, { color: solid ? theme.textOnPrimary : variant === 'danger' ? theme.danger : theme.text }]}>
         {label}
       </ThemedText>
       {arrow && (

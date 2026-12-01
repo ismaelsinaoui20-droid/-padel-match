@@ -46,7 +46,7 @@ export default function RootLayout() {
             <Stack.Screen name="welcome" />
             <Stack.Screen name="login" />
             <Stack.Screen name="register" />
-            <Stack.Screen name="admin-login" options={titled('Connexion administrateur')} />
+            <Stack.Screen name="admin-login" />
             <Stack.Screen name="forgot-password" options={titled('Mot de passe oublié')} />
             <Stack.Screen name="reset-password" options={titled('Réinitialisation')} />
             <Stack.Screen name="new-password" options={titled('Nouveau mot de passe')} />

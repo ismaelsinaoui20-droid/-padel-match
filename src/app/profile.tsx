@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/badge';
 import { Card } from '@/components/card';
+import { PageHeader } from '@/components/page-header';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { api, type Level } from '@/lib/api';
+import { api, LEVELS, type Level } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
 type Question = {
@@ -180,6 +181,47 @@ const ADVANCED_MAX = QUESTIONS.filter((q) => q.group === 'advanced').reduce(
   0
 );
 
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
+
+/** Une barre segmentée : un segment par question. */
+function ProgressBar({ step, total }: { step: number; total: number }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.progress}>
+      {Array.from({ length: total }, (_, i) => (
+        <View
+          key={i}
+          style={[
+            styles.segment,
+            i < step && { backgroundColor: theme.primary },
+            i === step && { backgroundColor: 'rgba(255,138,61,0.45)' },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** Barre de score avec son intitulé. */
+function ScoreBar({ label, value, max }: { label: string; value: number; max: number }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={styles.scoreLine}>
+        <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1, fontSize: 13 }}>
+          {label}
+        </ThemedText>
+        <ThemedText type="smallBold" style={{ fontSize: 13 }}>
+          {value}/{max}
+        </ThemedText>
+      </View>
+      <View style={styles.scoreTrack}>
+        <View style={[styles.scoreFill, { width: `${(value / max) * 100}%`, backgroundColor: theme.primary }]} />
+      </View>
+    </View>
+  );
+}
+
 export default function ProfileScreen() {
   const { token, refreshUser, signOut } = useAuth();
   const theme = useTheme();
@@ -205,6 +247,13 @@ export default function ProfileScreen() {
     setStep((s) => s + 1);
   }
 
+  /** Revient à la question d'avant en annulant la dernière réponse. */
+  function goBack() {
+    if (step === 0) return;
+    setAnswers((prev) => prev.slice(0, -1));
+    setStep((s) => s - 1);
+  }
+
   async function handleConfirm() {
     if (!token || !estimatedLevel) return;
     setError(null);
@@ -221,108 +270,171 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText type="title" style={styles.title}>
-          Quiz de niveau
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-          Réponds honnêtement, on estime ton niveau réel pour te trouver des partenaires compatibles.
-        </ThemedText>
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <PageHeader
+        eyebrow={isDone ? 'Résultat' : 'Ton niveau'}
+        title={isDone ? 'Ton niveau :' : 'Quiz de'}
+        accent={isDone ? (estimatedLevel ?? '') : 'niveau'}
+        subtitle={
+          isDone
+            ? 'Estimé à partir de tes réponses. Il sert à te trouver des partenaires de ton niveau.'
+            : 'Réponds honnêtement : on estime ton niveau réel pour te trouver des partenaires compatibles.'
+        }
+      />
 
-        {!isDone ? (
+      {!isDone ? (
+        <>
+          <ProgressBar step={step} total={QUESTIONS.length} />
+
           <Card style={styles.card}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.progress}>
-              QUESTION {step + 1}/{QUESTIONS.length}
-            </ThemedText>
-            <ThemedText type="subtitle" style={styles.question}>
-              {QUESTIONS[step].text}
-            </ThemedText>
+            <View style={styles.cardTop}>
+              <ThemedText type="eyebrow" themeColor="textSecondary" style={{ fontSize: 11 }}>
+                Question {step + 1} sur {QUESTIONS.length}
+              </ThemedText>
+              <Badge
+                label={QUESTIONS[step].group === 'fundamentals' ? 'Fondamentaux' : 'Attaque & expérience'}
+                tone={QUESTIONS[step].group === 'fundamentals' ? 'neutral' : 'primary'}
+              />
+            </View>
+            <ThemedText style={styles.question}>{QUESTIONS[step].text}</ThemedText>
 
-            <ThemedView style={styles.optionList}>
-              {QUESTIONS[step].options.map((opt) => (
+            <View style={styles.optionList}>
+              {QUESTIONS[step].options.map((opt, i) => (
                 <Pressable
                   key={opt.label}
                   onPress={() => answer(opt.points)}
-                  style={[styles.option, { borderColor: theme.border }]}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.option,
+                    pressed && { borderColor: theme.primary, backgroundColor: 'rgba(255,138,61,0.1)', transform: [{ scale: 0.985 }] },
+                  ]}
                 >
-                  <ThemedText>{opt.label}</ThemedText>
+                  <View style={styles.letter}>
+                    <ThemedText type="smallBold" themeColor="textSecondary" style={{ fontSize: 13 }}>
+                      {OPTION_LETTERS[i]}
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={styles.optionText}>{opt.label}</ThemedText>
                 </Pressable>
               ))}
-            </ThemedView>
+            </View>
           </Card>
-        ) : (
-          <Card style={styles.card}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.progress}>
-              RÉSULTAT
-            </ThemedText>
-            <ThemedText type="title" style={[styles.resultLevel, { color: theme.primary }]}>
-              {estimatedLevel}
-            </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.resultHint}>
-              Score total : {totalScore}/100
-            </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.resultDetail}>
-              Fondamentaux : {fundamentalsScore}/{FUNDAMENTALS_MAX} · Coups d'attaque, vitres offensives,
-              finesse et expérience : {advancedScore}/{ADVANCED_MAX}
-            </ThemedText>
 
-            {error && (
-              <ThemedText themeColor="danger" style={styles.error}>
-                {error}
-              </ThemedText>
-            )}
-
-            <PrimaryButton
-              label={isSubmitting ? 'Enregistrement...' : 'Continuer'}
-              onPress={handleConfirm}
-              disabled={isSubmitting}
-              style={styles.submit}
-            />
-          </Card>
-        )}
-
-        <Pressable
-          onPress={async () => {
-            await signOut();
-            router.replace('/login');
-          }}
-          style={styles.logout}
-        >
-          <ThemedText type="link" themeColor="danger">
-            Se déconnecter
+          {step > 0 && (
+            <PrimaryButton label="← Question précédente" variant="ghost" onPress={goBack} style={styles.ghost} />
+          )}
+        </>
+      ) : (
+        <Card style={styles.card}>
+          <ThemedText type="eyebrow" themeColor="textSecondary" style={{ fontSize: 11 }}>
+            Échelle des niveaux
           </ThemedText>
-        </Pressable>
-      </ScrollView>
-    </ThemedView>
+          <View style={styles.levels}>
+            {LEVELS.map((lvl) => {
+              const on = lvl === estimatedLevel;
+              return (
+                <View key={lvl} style={[styles.level, on && { backgroundColor: theme.primary, borderColor: theme.primary }]}>
+                  <ThemedText
+                    type="smallBold"
+                    style={{ fontSize: 13, color: on ? theme.textOnPrimary : theme.textSecondary }}
+                  >
+                    {lvl}
+                  </ThemedText>
+                </View>
+              );
+            })}
+          </View>
+
+          <ThemedText style={styles.total}>
+            {totalScore}
+            <ThemedText themeColor="textSecondary" style={{ fontSize: 20 }}>
+              {' '}
+              / 100
+            </ThemedText>
+          </ThemedText>
+
+          <View style={{ gap: 14 }}>
+            <ScoreBar label="Fondamentaux" value={fundamentalsScore} max={FUNDAMENTALS_MAX} />
+            <ScoreBar label="Coups d'attaque, vitres et expérience" value={advancedScore} max={ADVANCED_MAX} />
+          </View>
+
+          {error && (
+            <ThemedText themeColor="danger" type="small">
+              {error}
+            </ThemedText>
+          )}
+
+          <PrimaryButton
+            label={isSubmitting ? 'Enregistrement...' : 'Continuer'}
+            arrow
+            onPress={handleConfirm}
+            disabled={isSubmitting}
+            style={styles.submit}
+          />
+          <PrimaryButton label="← Modifier ma dernière réponse" variant="ghost" onPress={goBack} />
+        </Card>
+      )}
+
+      <Pressable
+        onPress={async () => {
+          await signOut();
+          router.replace('/login');
+        }}
+        style={styles.logout}
+      >
+        <ThemedText type="link" themeColor="danger">
+          Se déconnecter
+        </ThemedText>
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  title: { fontSize: 30, lineHeight: 36 },
-  subtitle: { fontSize: 15, marginBottom: Spacing.one },
-  card: { gap: Spacing.two },
-  progress: { letterSpacing: 0.5 },
-  question: { fontSize: 20, lineHeight: 26 },
-  optionList: { gap: Spacing.two, marginTop: Spacing.one },
+  content: { padding: 12, gap: 12, flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  progress: { flexDirection: 'row', gap: 4, paddingHorizontal: 4 },
+  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
+  card: { gap: 14 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  question: { fontSize: 22, lineHeight: 29, fontWeight: '500', letterSpacing: -0.7 },
+  optionList: { gap: 8, marginTop: 4 },
   option: {
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 18,
     borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
   },
-  resultLevel: { fontSize: 40, textAlign: 'center', marginTop: Spacing.one },
-  resultHint: { textAlign: 'center', fontSize: 14, marginTop: Spacing.one },
-  resultDetail: { textAlign: 'center', fontSize: 13 },
-  error: { fontSize: 14 },
-  submit: { marginTop: Spacing.two },
-  logout: { alignSelf: 'center', marginTop: Spacing.two },
+  letter: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Glass.line,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+  },
+  optionText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  ghost: { alignSelf: 'center' },
+  levels: { flexDirection: 'row', gap: 6 },
+  level: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
+  total: { fontSize: 56, lineHeight: 62, fontWeight: '500', letterSpacing: -2.5, textAlign: 'center', marginVertical: 4 },
+  scoreLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  scoreTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
+  scoreFill: { height: 6, borderRadius: 3 },
+  submit: { marginTop: 4 },
+  logout: { alignSelf: 'center', marginTop: 8, padding: 8 },
 });
