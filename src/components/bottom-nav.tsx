@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -11,12 +11,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
-type TabKey = 'groups' | 'players' | 'messages' | 'account';
+type TabKey = 'groups' | 'players' | 'messages' | 'saved' | 'account';
 
 const TABS: { key: TabKey; label: string; href: string }[] = [
   { key: 'groups', label: 'Groupes', href: '/matching' },
   { key: 'players', label: 'Joueurs', href: '/search-player' },
   { key: 'messages', label: 'Messages', href: '/messages' },
+  { key: 'saved', label: 'Enregistrés', href: '/saved-players' },
   { key: 'account', label: 'Compte', href: '/account' },
 ];
 
@@ -27,7 +28,7 @@ const ROUTE_TAB: Record<string, TabKey> = {
   '/search-player': 'players',
   '/messages': 'messages',
   '/account': 'account',
-  '/saved-players': 'account',
+  '/saved-players': 'saved',
 };
 
 function Icon({ name, color }: { name: TabKey; color: string }) {
@@ -49,6 +50,7 @@ function Icon({ name, color }: { name: TabKey; color: string }) {
         </>
       )}
       {name === 'messages' && <Path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" {...p} />}
+      {name === 'saved' && <Path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z" {...p} />}
       {name === 'account' && (
         <>
           <Path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" {...p} />
@@ -63,6 +65,9 @@ export function BottomNav() {
   const theme = useTheme();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Très petits écrans : un libellé plus court pour que les 5 onglets tiennent.
+  const labelOf = (tab: { key: TabKey; label: string }) => (tab.key === 'saved' && width < 350 ? 'Favoris' : tab.label);
   const { token, user } = useAuth();
   const [unread, setUnread] = useState(0);
 
@@ -114,8 +119,8 @@ export function BottomNav() {
                 )}
               </View>
               {on && (
-                <ThemedText type="smallBold" style={{ color, fontSize: 13 }}>
-                  {tab.label}
+                <ThemedText type="smallBold" numberOfLines={1} style={{ color, fontSize: 13 }}>
+                  {labelOf(tab)}
                 </ThemedText>
               )}
             </Pressable>
@@ -127,7 +132,7 @@ export function BottomNav() {
 }
 
 const styles = StyleSheet.create({
-  outer: { alignItems: 'center', paddingTop: 6, paddingHorizontal: 16 },
+  outer: { alignItems: 'center', paddingTop: 6, paddingHorizontal: 12 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -148,10 +153,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
     height: 48,
-    minWidth: 52,
-    paddingHorizontal: 16,
+    minWidth: 44,
+    paddingHorizontal: 12,
     borderRadius: 999,
   },
   badge: { position: 'absolute', top: -8, right: -10 },
