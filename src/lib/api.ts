@@ -13,6 +13,7 @@ export type User = {
   isAdmin: boolean;
   isBanned: boolean;
   banReason: string | null;
+  emailNotifications: boolean;
 };
 
 export type MatchGroupMember = {
@@ -144,7 +145,7 @@ export const api = {
 
   updateProfile: (
     token: string,
-    data: { age?: number; region?: string; level?: Level; availableDates?: string[] }
+    data: { age?: number; region?: string; level?: Level; availableDates?: string[]; emailNotifications?: boolean }
   ) =>
     request<User>('/profile/me', { method: 'PUT', token, body: data }),
 

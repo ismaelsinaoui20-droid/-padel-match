@@ -18,7 +18,13 @@ function formatDateLabel(dateStr) {
   return `${weekday} ${day}/${month}`;
 }
 
+/** Prévient les joueurs par email. Chargé à la demande : notifications.js a lui-même besoin de ce fichier. */
+function notifyGroupFullLater(groupId) {
+  require('./notifications').notifyGroupFull(groupId);
+}
+
 async function addMemberToGroup(groupId, userId) {
+  let becameFull = false;
   await prisma.$transaction(async (tx) => {
     const existing = await tx.matchGroupMember.findUnique({
       where: { groupId_userId: { groupId, userId } },
@@ -38,6 +44,7 @@ async function addMemberToGroup(groupId, userId) {
     const newSize = currentGroup.members.length + 1;
     if (currentGroup.status === 'OPEN' && newSize >= MAX_GROUP_SIZE) {
       await tx.matchGroup.update({ where: { id: groupId }, data: { status: 'FULL' } });
+      becameFull = true;
       await tx.message.create({
         data: {
           groupId,
@@ -47,9 +54,11 @@ async function addMemberToGroup(groupId, userId) {
       });
     }
   });
+  if (becameFull) notifyGroupFullLater(groupId);
 }
 
 async function addDuoToGroup(groupId, userIdA, userIdB) {
+  let becameFull = false;
   await prisma.$transaction(async (tx) => {
     const currentGroup = await tx.matchGroup.findUniqueOrThrow({
       where: { id: groupId },
@@ -69,6 +78,7 @@ async function addDuoToGroup(groupId, userIdA, userIdB) {
     const newSize = currentGroup.members.length + toAdd.length;
     if (currentGroup.status === 'OPEN' && newSize >= MAX_GROUP_SIZE) {
       await tx.matchGroup.update({ where: { id: groupId }, data: { status: 'FULL' } });
+      becameFull = true;
       await tx.message.create({
         data: {
           groupId,
@@ -78,6 +88,7 @@ async function addDuoToGroup(groupId, userIdA, userIdB) {
       });
     }
   });
+  if (becameFull) notifyGroupFullLater(groupId);
 }
 
 module.exports = { MAX_GROUP_SIZE, GROUP_INCLUDE, formatDateLabel, addMemberToGroup, addDuoToGroup };

@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 const { canChat } = require('../routes/direct-messages');
 const { isAdminUser } = require('../middleware/auth');
+const notifications = require('../notifications');
 
 const TIME_PATTERN = /^([0-1]\d|2[0-3]):([0-5]\d)$/;
 
@@ -28,6 +29,7 @@ function registerChatSockets(io) {
     try {
       const payload = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
       socket.userId = payload.userId;
+      socket.data.userId = payload.userId;
     } catch {
       return next(new Error('Invalid or expired token'));
     }
@@ -72,6 +74,12 @@ function registerChatSockets(io) {
         });
 
         io.to(groupId).emit('new_message', message);
+        notifications.notifyGroupMessage(io, {
+          groupId,
+          senderId: socket.userId,
+          senderName: message.user.name,
+          content: message.content,
+        });
       } catch (err) {
         console.error('[socket] send_message error:', err);
       }
@@ -110,6 +118,15 @@ function registerChatSockets(io) {
             data: { status: 'CONFIRMED', confirmedTime: time },
           });
           io.to(groupId).emit('match_confirmed', { groupId, time });
+          notifications.notifyMatchConfirmed({ groupId, time });
+        } else {
+          const proposer = votes.find((v) => v.userId === socket.userId);
+          notifications.notifyTimeProposed(io, {
+            groupId,
+            proposerId: socket.userId,
+            proposerName: proposer ? proposer.user.name : 'Un joueur',
+            time,
+          });
         }
       } catch (err) {
         console.error('[socket] propose_time error:', err);
@@ -167,6 +184,13 @@ function registerChatSockets(io) {
         });
 
         io.to(dmRoom(socket.userId, withUserId)).emit('new_dm', message);
+        notifications.notifyDirectMessage(io, {
+          room: dmRoom(socket.userId, withUserId),
+          senderId: socket.userId,
+          senderName: message.sender.name,
+          recipientId: withUserId,
+          content: message.content,
+        });
       } catch (err) {
         console.error('[socket] send_dm error:', err);
       }

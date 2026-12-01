@@ -1,6 +1,6 @@
 import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
@@ -12,9 +12,21 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
 export default function AccountScreen() {
-  const { token, user, signOut } = useAuth();
+  const { token, user, signOut, refreshUser } = useAuth();
   const theme = useTheme();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [emailNotifications, setEmailNotifications] = useState(user?.emailNotifications ?? true);
+
+  async function toggleEmails(value: boolean) {
+    if (!token) return;
+    setEmailNotifications(value); // le nouveau choix s'affiche tout de suite
+    try {
+      await api.updateProfile(token, { emailNotifications: value });
+      await refreshUser();
+    } catch {
+      setEmailNotifications(!value); // échec : on revient au choix précédent
+    }
+  }
 
   useEffect(() => {
     if (!token) return;
@@ -84,6 +96,26 @@ export default function AccountScreen() {
         </Card>
 
         <Card style={styles.card}>
+          <ThemedView style={styles.switchRow}>
+            <ThemedView style={styles.switchText}>
+              <ThemedText>✉️ Notifications par email</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 13 }}>
+                Nouveau message, groupe complet, horaire proposé ou validé.
+              </ThemedText>
+            </ThemedView>
+            <Switch
+              value={emailNotifications}
+              onValueChange={toggleEmails}
+              trackColor={{ false: 'rgba(255,255,255,0.15)', true: theme.primary }}
+              thumbColor="#fff"
+              // Sur le web, la couleur du bouton rond "allumé" se règle à part (absente des types de React Native).
+              {...({ activeThumbColor: '#fff' } as object)}
+              accessibilityLabel="Notifications par email"
+            />
+          </ThemedView>
+        </Card>
+
+        <Card style={styles.card}>
           <Link href="/matching" style={styles.menuLink}>
             <ThemedText>🎾 Mes groupes</ThemedText>
           </Link>
@@ -117,6 +149,8 @@ const styles = StyleSheet.create({
   passwordLink: { marginTop: Spacing.half },
   menuLink: { paddingVertical: Spacing.two },
   menuLinkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, backgroundColor: 'transparent' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, backgroundColor: 'transparent' },
+  switchText: { flex: 1, gap: Spacing.half, backgroundColor: 'transparent' },
   logout: { alignSelf: 'center', marginTop: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, backgroundColor: 'transparent' },
   editLink: {},

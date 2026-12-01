@@ -18,7 +18,7 @@ router.get('/me', requireAuth, async (req, res) => {
 });
 
 router.put('/me', requireAuth, async (req, res) => {
-  const { age, region, level, availableDates } = req.body;
+  const { age, region, level, availableDates, emailNotifications } = req.body;
 
   if (level !== undefined && !LEVELS.includes(level)) {
     return res.status(400).json({ error: `level must be one of ${LEVELS.join(', ')}` });
@@ -36,9 +36,13 @@ router.put('/me', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'region must be a non-empty string' });
   }
 
+  if (emailNotifications !== undefined && typeof emailNotifications !== 'boolean') {
+    return res.status(400).json({ error: 'emailNotifications must be true or false' });
+  }
+
   const user = await prisma.user.update({
     where: { id: req.userId },
-    data: { age, region: region?.trim(), level, availableDates },
+    data: { age, region: region?.trim(), level, availableDates, emailNotifications },
   });
 
   res.json(toPublicUser(user));

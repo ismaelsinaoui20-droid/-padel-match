@@ -34,6 +34,7 @@ model User {
   isAdmin        Boolean  @default(false)
   isBanned       Boolean  @default(false)
   banReason      String?
+  emailNotifications Boolean @default(true)
   createdAt      DateTime @default(now())
   resetCode           String?
   resetCodeExpiresAt  DateTime?
