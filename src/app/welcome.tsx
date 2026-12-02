@@ -77,20 +77,20 @@ export default function Landing() {
   const [index, setIndex] = useState(initial);
   const t = useRef(new Animated.Value(initial)).current;
   const indexRef = useRef(initial);
-  const busy = useRef(false);
+  const lastChange = useRef(0);
 
   const go = (target: number) => {
     const n = Math.max(0, Math.min(N - 1, target));
-    if (n === indexRef.current || busy.current) return;
-    busy.current = true;
+    if (n === indexRef.current) return;
+    // Pas de verrou pendant toute l'animation : un nouveau geste reprend la caméra là où elle en est.
+    // Seul un court délai évite d'enchaîner dix scènes d'un coup avec la roulette lancée ou une flèche tenue.
+    const now = Date.now();
+    if (now - lastChange.current < 450) return;
+    lastChange.current = now;
     const dist = Math.abs(n - indexRef.current);
     indexRef.current = n;
     setIndex(n);
-    Animated.timing(t, { toValue: n, duration: 1250 + 180 * (dist - 1), easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => {
-      setTimeout(() => {
-        busy.current = false;
-      }, 120);
-    });
+    Animated.timing(t, { toValue: n, duration: 1250 + 180 * (dist - 1), easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start();
   };
   const goRef = useRef(go);
   goRef.current = go;
