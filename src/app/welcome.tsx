@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -95,7 +95,10 @@ export default function Landing() {
   goRef.current = go;
 
   // Molette / clavier (web) : un geste = une scène.
-  useEffect(() => {
+  // Seulement tant que l'accueil est l'écran affiché : la pile de navigation garde les écrans
+  // précédents en vie, et sans ça l'écouteur bloquerait la molette sur toutes les autres pages.
+  useFocusEffect(
+    useCallback(() => {
     if (Platform.OS !== 'web') return;
     let lastWheel = 0;
     const onWheel = (e: WheelEvent) => {
@@ -107,6 +110,8 @@ export default function Landing() {
       goRef.current(indexRef.current + (e.deltaY > 0 ? 1 : -1));
     };
     const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (['ArrowDown', 'PageDown', ' '].includes(e.key)) goRef.current(indexRef.current + 1);
       else if (['ArrowUp', 'PageUp'].includes(e.key)) goRef.current(indexRef.current - 1);
     };
@@ -116,7 +121,8 @@ export default function Landing() {
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+    }, []),
+  );
 
   // Glisser du doigt (téléphone).
   const pan = useMemo(
