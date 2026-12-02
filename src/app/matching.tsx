@@ -1,6 +1,7 @@
 import { Link, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Card } from '@/components/card';
 import { PrimaryButton } from '@/components/primary-button';
@@ -13,6 +14,15 @@ import { api, type MatchGroup } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateLabel } from '@/lib/format-date';
 import { isMatchPast } from '@/lib/is-past';
+
+/** Bulle de discussion dessinée (à la place de l’emoji). */
+function ChatIcon({ color }: { color: string }) {
+  return (
+    <Svg width={26} height={26} viewBox="0 0 24 24">
+      <Path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 21 11.5Z" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
 
 function GroupCard({ group }: { group: MatchGroup }) {
   const theme = useTheme();
@@ -39,14 +49,14 @@ function GroupCard({ group }: { group: MatchGroup }) {
           {isDone && (
             <ThemedView style={[styles.doneBadge, { backgroundColor: theme.backgroundSelected }]}>
               <ThemedText type="smallBold" themeColor="textSecondary">
-                ✅ Terminé
+                Terminé
               </ThemedText>
             </ThemedView>
           )}
         </ThemedView>
         <ThemedText themeColor="textSecondary" style={styles.level}>
           Niveau {group.level} · {group.region}
-          {group.isDuo ? ' · 👥 Binôme' : ''}
+          {group.isDuo ? ' · Binôme' : ''}
         </ThemedText>
       </ThemedView>
 
@@ -73,11 +83,11 @@ function GroupCard({ group }: { group: MatchGroup }) {
       {group.status === 'CONFIRMED' && group.courtBooked ? (
         <Animated.View style={{ opacity, alignItems: 'center', gap: Spacing.two }}>
           <ThemedText style={[styles.celebrate, { color: theme.primary }]}>
-            🔒 Match confirmé à {group.confirmedTime}
+            Match confirmé à {group.confirmedTime}
           </ThemedText>
           <Pressable onPress={() => router.push(`/chat/${group.id}`)} style={styles.chatRow}>
             <ThemedView style={styles.chatIconWrap}>
-              <ThemedText style={styles.chatIcon}>💬</ThemedText>
+              <ChatIcon color={theme.text} />
               <ThemedView style={styles.chatBadgePos}>
                 <UnreadBadge count={group.unreadCount} />
               </ThemedView>
@@ -93,11 +103,11 @@ function GroupCard({ group }: { group: MatchGroup }) {
       ) : group.status === 'CONFIRMED' ? (
         <Animated.View style={{ opacity, alignItems: 'center', gap: Spacing.two }}>
           <ThemedText style={[styles.celebrate, { color: theme.primary }]}>
-            ⏰ Horaire décidé à {group.confirmedTime} — réservez le terrain !
+            Horaire décidé à {group.confirmedTime} : réservez le terrain !
           </ThemedText>
           <Pressable onPress={() => router.push(`/chat/${group.id}`)} style={styles.chatRow}>
             <ThemedView style={styles.chatIconWrap}>
-              <ThemedText style={styles.chatIcon}>💬</ThemedText>
+              <ChatIcon color={theme.text} />
               <ThemedView style={styles.chatBadgePos}>
                 <UnreadBadge count={group.unreadCount} />
               </ThemedView>
@@ -111,10 +121,10 @@ function GroupCard({ group }: { group: MatchGroup }) {
         </Animated.View>
       ) : isFull ? (
         <Animated.View style={{ opacity, alignItems: 'center', gap: Spacing.two }}>
-          <ThemedText style={[styles.celebrate, { color: theme.primary }]}>🎾 Groupe complet !</ThemedText>
+          <ThemedText style={[styles.celebrate, { color: theme.primary }]}>Groupe complet !</ThemedText>
           <Pressable onPress={() => router.push(`/chat/${group.id}`)} style={styles.chatRow}>
             <ThemedView style={styles.chatIconWrap}>
-              <ThemedText style={styles.chatIcon}>💬</ThemedText>
+              <ChatIcon color={theme.text} />
               <ThemedView style={styles.chatBadgePos}>
                 <UnreadBadge count={group.unreadCount} />
               </ThemedView>
@@ -134,7 +144,7 @@ function GroupCard({ group }: { group: MatchGroup }) {
             />
           </ThemedView>
           <ThemedText type="smallBold" style={{ color: filled === 3 ? theme.accent : theme.textSecondary }}>
-            {filled === 3 ? '🔥 Plus qu’1 joueur !' : `${filled} / 4 joueurs réunis`}
+            {filled === 3 ? 'Plus qu’un joueur !' : `${filled} / 4 joueurs réunis`}
           </ThemedText>
         </ThemedView>
       )}
@@ -212,7 +222,7 @@ export default function MatchingScreen() {
 
         <ThemedView style={styles.quickLinks}>
           {[
-            { href: '/duo', label: '👥 Binôme', badge: 0 },
+            { href: '/duo', label: 'Binôme', badge: 0 },
           ].map((item) => (
             <Pressable
               key={item.href}
@@ -231,7 +241,7 @@ export default function MatchingScreen() {
 
         {!hasDuoGroup && (
           <PrimaryButton
-            label="🔍 Chercher des partenaires"
+            label="Chercher des partenaires"
             onPress={() => router.push('/availability')}
             style={styles.searchButton}
           />

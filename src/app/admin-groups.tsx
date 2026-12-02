@@ -56,7 +56,7 @@ function AddPlayerModal({
           ? { mode: 'register' as const, name, email, password }
           : { mode: 'login' as const, email, password };
       const res = await api.addPlayerToGroup(token, groupId, data);
-      setFeedback(`✅ ${res.player.name} a été ajouté au groupe`);
+      setFeedback(`${res.player.name} a été ajouté au groupe`);
       onAdded();
       setTimeout(onClose, 900);
     } catch (e) {

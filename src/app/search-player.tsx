@@ -56,7 +56,7 @@ export default function SearchPlayerScreen() {
     setIsSubmitting(true);
     try {
       await api.savePlayer(token, selected.id);
-      setFeedback(`✅ ${selected.name} enregistré !`);
+      setFeedback(`${selected.name} enregistré.`);
     } catch (e) {
       setFeedback(e instanceof Error ? e.message : 'Impossible d\'enregistrer');
     } finally {
@@ -72,7 +72,7 @@ export default function SearchPlayerScreen() {
     try {
       await api.reportPlayer(token, selected.id, finalReason);
       setShowReport(false);
-      setFeedback(`🚨 ${selected.name} signalé.`);
+      setFeedback(`${selected.name} signalé.`);
     } catch (e) {
       setFeedback(e instanceof Error ? e.message : 'Impossible de signaler');
     } finally {
@@ -133,12 +133,12 @@ export default function SearchPlayerScreen() {
               ) : (
                 <>
                   <PrimaryButton
-                    label={isSubmitting ? '...' : '⭐ Enregistrer'}
+                    label={isSubmitting ? '...' : 'Enregistrer'}
                     onPress={handleSave}
                     disabled={isSubmitting}
                   />
                   <PrimaryButton
-                    label="🚨 Signaler"
+                    label="Signaler"
                     variant="outline"
                     onPress={() => setShowReport(true)}
                     disabled={isSubmitting}

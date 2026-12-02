@@ -36,7 +36,7 @@ export function PlayerMenu({
     setIsBusy(true);
     try {
       await api.savePlayer(token, player.id);
-      setFeedback('✅ Joueur enregistré');
+      setFeedback('Joueur enregistré');
       setView('feedback');
       setTimeout(onClose, 700);
     } catch {
@@ -56,7 +56,7 @@ export function PlayerMenu({
     setIsBusy(true);
     try {
       await api.reportPlayer(token, player.id, reason.trim());
-      setFeedback('🚩 Joueur signalé');
+      setFeedback('Joueur signalé');
       setView('feedback');
       setTimeout(onClose, 700);
     } catch (e) {
@@ -84,7 +84,7 @@ export function PlayerMenu({
           {view === 'menu' && (
             <>
               <Pressable style={styles.item} onPress={handleSave} disabled={isBusy}>
-                <ThemedText>⭐ Enregistrer le joueur</ThemedText>
+                <ThemedText>Enregistrer le joueur</ThemedText>
               </Pressable>
               {!player.isAdmin && (
                 <Pressable
@@ -94,7 +94,7 @@ export function PlayerMenu({
                     setView('report');
                   }}
                 >
-                  <ThemedText themeColor="danger">🚩 Signaler le joueur</ThemedText>
+                  <ThemedText themeColor="danger">Signaler le joueur</ThemedText>
                 </Pressable>
               )}
               {error && (

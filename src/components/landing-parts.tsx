@@ -187,12 +187,12 @@ export function MiniChatCard() {
       </View>
       <View style={[styles.bubble, { alignSelf: 'flex-end', backgroundColor: theme.primary }]}>
         <ThemedText type="small" style={{ color: theme.textOnPrimary, fontWeight: '600' }}>
-          Parfait pour moi 👌
+          Parfait pour moi
         </ThemedText>
       </View>
       <View style={[styles.tag, { alignSelf: 'flex-start', backgroundColor: 'rgba(255,138,61,0.14)', paddingVertical: 6, paddingHorizontal: 10 }]}>
         <ThemedText type="small" style={{ color: theme.primary, fontWeight: '600' }}>
-          🔒 Confirmé · 18h00
+          Confirmé · 18h00
         </ThemedText>
       </View>
     </View>

@@ -200,7 +200,6 @@ function ConfirmedBanner({ group }: { group: MatchGroup }) {
         { opacity, transform: [{ scale }], borderColor: 'rgba(255,138,61,0.4)' },
       ]}
     >
-      <ThemedText style={styles.confirmedEmoji}>{group.courtBooked ? '🎾🔒' : '🎾'}</ThemedText>
       <View style={{ flex: 1, gap: 2 }}>
         <ThemedText style={[styles.confirmedTitle, { color: theme.primary }]}>
           Match confirmé · {formatDateLabel(group.date)} à {group.confirmedTime}
@@ -494,7 +493,6 @@ export default function ChatScreen() {
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <ThemedText style={{ fontSize: 34 }}>👋</ThemedText>
               <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
                 Dis bonjour à ton groupe et proposez un horaire pour jouer !
               </ThemedText>
@@ -568,7 +566,7 @@ export default function ChatScreen() {
         {isLocked ? (
           <View style={styles.locked}>
             <ThemedText themeColor="textSecondary" style={styles.lockedText}>
-              🔒 Chat verrouillé — horaire décidé et terrain réservé
+              Chat verrouillé : horaire décidé et terrain réservé
             </ThemedText>
           </View>
         ) : (

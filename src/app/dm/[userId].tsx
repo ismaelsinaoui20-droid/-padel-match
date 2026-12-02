@@ -90,7 +90,6 @@ export default function DirectChatScreen() {
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <ThemedText style={{ fontSize: 34 }}>{loadFailed ? '⚠️' : '👋'}</ThemedText>
               <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
                 {loadFailed
                   ? "Impossible d'ouvrir cette discussion pour le moment."

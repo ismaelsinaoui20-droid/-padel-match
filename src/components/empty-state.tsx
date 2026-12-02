@@ -3,10 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 
 /** Message centré quand une liste est vide (ou n'a pas pu se charger). */
-export function EmptyState({ emoji, text }: { emoji: string; text: string }) {
+/** `emoji` n’est plus affiché : il reste dans la signature pour ne pas toucher tous les écrans. */
+export function EmptyState({ text }: { emoji?: string; text: string }) {
   return (
     <View style={styles.empty}>
-      <ThemedText style={{ fontSize: 34 }}>{emoji}</ThemedText>
+      <View style={{ width: 28, height: 2, borderRadius: 1, backgroundColor: '#FF8A3D', marginBottom: 6 }} />
       <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
         {text}
       </ThemedText>

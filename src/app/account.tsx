@@ -98,7 +98,7 @@ export default function AccountScreen() {
         <Card style={styles.card}>
           <ThemedView style={styles.switchRow}>
             <ThemedView style={styles.switchText}>
-              <ThemedText>✉️ Notifications par email</ThemedText>
+              <ThemedText>Notifications par email</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 13 }}>
                 Nouveau message, groupe complet, horaire proposé ou validé.
               </ThemedText>
@@ -117,16 +117,16 @@ export default function AccountScreen() {
 
         <Card style={styles.card}>
           <Link href="/matching" style={styles.menuLink}>
-            <ThemedText>🎾 Mes groupes</ThemedText>
+            <ThemedText>Mes groupes</ThemedText>
           </Link>
           <Link href="/messages" style={styles.menuLink}>
             <ThemedView style={styles.menuLinkRow}>
-              <ThemedText>💬 Messages privés</ThemedText>
+              <ThemedText>Messages privés</ThemedText>
               <UnreadBadge count={unreadCount} />
             </ThemedView>
           </Link>
           <Link href="/saved-players" style={styles.menuLink}>
-            <ThemedText>⭐ Joueurs enregistrés</ThemedText>
+            <ThemedText>Joueurs enregistrés</ThemedText>
           </Link>
         </Card>
       </ScrollView>

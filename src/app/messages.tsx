@@ -69,7 +69,6 @@ export default function MessagesScreen() {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <ThemedText style={{ fontSize: 34 }}>{loadFailed ? '⚠️' : '💬'}</ThemedText>
             <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
               {loadFailed
                 ? 'Impossible de charger tes messages pour le moment.'

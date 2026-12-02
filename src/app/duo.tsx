@@ -48,7 +48,7 @@ export default function DuoScreen() {
     setIsSubmitting(true);
     try {
       await api.findDuoMatch(token, selected.id);
-      setFeedback(`✅ Inscription en binôme avec ${selected.name} réussie !`);
+      setFeedback(`Inscription en binôme avec ${selected.name} : c’est fait.`);
       setTimeout(() => router.replace('/matching'), 900);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Inscription en binôme impossible');

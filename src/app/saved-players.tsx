@@ -67,7 +67,7 @@ export default function SavedPlayersScreen() {
                 )}
               </ThemedView>
               <PrimaryButton
-                label="💬 Discuter"
+                label="Discuter"
                 variant="outline"
                 onPress={() =>
                   router.push({ pathname: '/dm/[userId]', params: { userId: item.id, name: item.name } })
