@@ -5,6 +5,7 @@ import { Ambient } from '@/components/ambient';
 import { BackButton } from '@/components/back-button';
 import { BannedOverlay } from '@/components/banned-screen';
 import { BottomNav } from '@/components/bottom-nav';
+import { PageTransition } from '@/components/page-transition';
 import { Colors, DisplayFont } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth-context';
 
@@ -31,6 +32,7 @@ export default function RootLayout() {
       <AuthProvider>
         <View style={{ flex: 1, backgroundColor: theme.background }}>
           <Ambient />
+          <PageTransition chrome={<BottomNav />}>
           <Stack
             screenOptions={{
               headerShown: false,
@@ -68,7 +70,7 @@ export default function RootLayout() {
             <Stack.Screen name="messages" options={titled('Messages')} />
             <Stack.Screen name="dm/[userId]" options={titled('Discussion privée')} />
           </Stack>
-          <BottomNav />
+          </PageTransition>
           <BannedOverlay />
         </View>
       </AuthProvider>
