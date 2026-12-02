@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeroVisual, Reveal } from '@/components/landing-parts';
+import { COURT_FIT, HeroCards, PadelCourt3D, courtGeometry, type CourtPose } from '@/components/landing-parts';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts, Glass } from '@/constants/theme';
@@ -17,381 +17,459 @@ const STEPS = [
   { n: '03', title: 'Vous jouez', text: 'Le chat s’ouvre : vous fixez l’horaire, puis réservez le terrain.' },
 ];
 
+const FEATURES = [
+  { icon: '🎯', title: 'Matching par niveau et région', text: 'Un groupe par date où tu es disponible, avec des joueurs de ton niveau près de chez toi.' },
+  { icon: '👥', title: 'Joue en binôme', text: 'Un partenaire ? Inscrivez-vous en duo, on trouve les deux autres.' },
+  { icon: '💬', title: 'Chat de groupe', text: 'Proposez un horaire, validez-le, confirmez la réservation du terrain.' },
+  { icon: '🔖', title: 'Joueurs enregistrés', text: 'Gardez les bons partenaires de côté et écrivez-leur en privé.' },
+  { icon: '🛡️', title: 'Communauté sûre', text: 'Signalement et modération pour garder un jeu fair-play.' },
+];
+
 const LEVELS = ['P25', 'P50', 'P100', 'P250', 'P500', 'P1000'];
+const SCENES = ['Accueil', 'Comment ça marche', 'Fonctionnalités', 'Niveaux', 'Rejoins-nous'];
+const N = SCENES.length;
+const SCENE_FOR_LINK: Record<string, number> = { how: 1, features: 2, levels: 3 };
+
+/**
+ * Bloc qui apparaît quand sa scène devient active : il monte, se précise (flou → net) et s'allume,
+ * avec un décalage selon `order` pour que les lignes arrivent l'une après l'autre.
+ */
+function Enter({ active, order = 0, children, style }: { active: boolean; order?: number; children: ReactNode; style?: ViewStyle }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (active) {
+      v.setValue(0);
+      Animated.timing(v, { toValue: 1, duration: 950, delay: 480 + order * 120, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+      return;
+    }
+    const id = setTimeout(() => v.setValue(0), 1400);
+    return () => clearTimeout(id);
+  }, [active, order, v]);
+  const blur = Platform.OS === 'web' ? { filter: v.interpolate({ inputRange: [0, 1], outputRange: ['blur(14px)', 'blur(0px)'] }) } : null;
+  return (
+    <Animated.View
+      style={[
+        style,
+        { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [46, 0] }) }] },
+        blur as object,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 export default function Landing() {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const wide = width >= 960;
-  const scroller = useRef<ScrollView>(null);
-  const anchors = useRef<Record<string, number>>({});
-
-  const mark = (key: string) => (e: LayoutChangeEvent) => {
-    anchors.current[key] = e.nativeEvent.layout.y;
-  };
-  const goTo = (key: string) => scroller.current?.scrollTo({ y: Math.max(0, (anchors.current[key] ?? 0) - 90), animated: true });
-
-  const pad = wide ? 48 : 20;
-  const heroH = wide ? Math.min(840, Math.max(680, height - 10)) : 1060;
-  const stageW = wide ? Math.round(width * 0.64) : width;
-  const stageH = wide ? heroH : 520;
+  const pad = wide ? 56 : 22;
   const goRegister = () => router.push('/register');
   const goLogin = () => router.push('/login');
 
+  // ───── Scène active : une valeur animée t (0..N-1) pilote caméra, fondus et décalages ─────
+  const initial = useMemo(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return 0;
+    const q = Number(new URLSearchParams(window.location.search).get('scene'));
+    return Number.isInteger(q) && q >= 0 && q < N ? q : 0;
+  }, []);
+  const [index, setIndex] = useState(initial);
+  const t = useRef(new Animated.Value(initial)).current;
+  const indexRef = useRef(initial);
+  const busy = useRef(false);
+
+  const go = (target: number) => {
+    const n = Math.max(0, Math.min(N - 1, target));
+    if (n === indexRef.current || busy.current) return;
+    busy.current = true;
+    const dist = Math.abs(n - indexRef.current);
+    indexRef.current = n;
+    setIndex(n);
+    Animated.timing(t, { toValue: n, duration: 1250 + 180 * (dist - 1), easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => {
+      setTimeout(() => {
+        busy.current = false;
+      }, 120);
+    });
+  };
+  const goRef = useRef(go);
+  goRef.current = go;
+
+  // Molette / clavier (web) : un geste = une scène.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    let lastWheel = 0;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const now = Date.now();
+      const fresh = now - lastWheel > 140;
+      lastWheel = now;
+      if (!fresh || Math.abs(e.deltaY) < 8) return;
+      goRef.current(indexRef.current + (e.deltaY > 0 ? 1 : -1));
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) goRef.current(indexRef.current + 1);
+      else if (['ArrowUp', 'PageUp'].includes(e.key)) goRef.current(indexRef.current - 1);
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  // Glisser du doigt (téléphone).
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 14 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderRelease: (_, g) => {
+          if (g.dy < -40) goRef.current(indexRef.current + 1);
+          else if (g.dy > 40) goRef.current(indexRef.current - 1);
+        },
+      }),
+    [],
+  );
+
+  // ───── Terrain 3D : une pose de caméra par scène ─────
+  const stageW = wide ? Math.round(width * 0.64) : width;
+  const stageH = wide ? height : Math.min(520, Math.round(height * 0.44));
+  const cw = courtGeometry(stageW, stageH, COURT_FIT).cw;
+  const stageCenterX = wide ? width - stageW / 2 : width / 2;
+  const toX = (screenX: number) => screenX - stageCenterX; // décalage pour recentrer le terrain à screenX
+  const broadcastScale = Math.min(1.2, (width * 0.98) / (2.15 * cw));
+  const poses: CourtPose[] = [
+    { tx: 0, ty: 0, rx: 52, rz: 0, s: 1 },
+    { tx: toX(wide ? width * 0.3 : width * 0.5), ty: wide ? 10 : -30, rx: 58, rz: -32, s: wide ? 1.05 : 0.9 },
+    { tx: toX(width * 0.5), ty: wide ? -20 : -40, rx: 54, rz: 90, s: broadcastScale },
+    { tx: wide ? 0 : 0, ty: wide ? 30 : 10, rx: 66, rz: 10, s: wide ? 2.2 : 1.7 },
+    { tx: toX(width * 0.5), ty: wide ? -10 : -30, rx: 34, rz: 180, s: wide ? 0.85 : 0.75 },
+  ];
+
   const mono = { fontFamily: Fonts.mono, textTransform: 'uppercase' as const, letterSpacing: 1.6 };
-  const h1Size = wide ? 88 : 46;
-  const h1Line = wide ? 86 : 46;
-  const h1Space = wide ? -3.5 : -2;
+  const h1 = wide ? 88 : 46;
+  const h2 = wide ? 70 : 38;
+  const titleStyle = (size: number) => ({
+    fontSize: size,
+    lineHeight: size * 0.98,
+    letterSpacing: wide ? -3 : -1.8,
+    fontWeight: '300' as const,
+    textTransform: 'uppercase' as const,
+  });
+
+  // Calque d'une scène : fondu + léger décalage selon la distance à la scène courante.
+  const layer = (i: number): Animated.WithAnimatedObject<ViewStyle> => ({
+    opacity: t.interpolate({ inputRange: [i - 0.55, i, i + 0.55], outputRange: [0, 1, 0], extrapolate: 'clamp' }),
+    transform: [{ translateY: t.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [60, 0, -60], extrapolate: 'clamp' }) }],
+  });
+  const veil = (colors: [string, string, string], start: { x: number; y: number }, end: { x: number; y: number }, locs: [number, number, number]) => (
+    <LinearGradient colors={colors} locations={locs} start={start} end={end} style={StyleSheet.absoluteFill} pointerEvents="none" />
+  );
+  const dark = 'rgba(6,14,34,0.94)';
+  const mid = 'rgba(6,14,34,0.7)';
+  const none = 'rgba(6,14,34,0)';
+  const sceneBox = [styles.sceneBox, { paddingHorizontal: pad, paddingTop: wide ? 110 : 96, paddingBottom: wide ? 90 : 84 }];
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
-        {/* ───── HERO PLEIN ÉCRAN ───── */}
-        <View style={{ width: '100%', height: heroH, overflow: 'hidden', backgroundColor: theme.background }}>
-          <LinearGradient
-            colors={['#060E22', '#0E2149', '#1B3A73']}
-            start={{ x: 0.2, y: 0 }}
-            end={{ x: 0.8, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          {/* lueur chaude derrière le terrain, comme un coucher de soleil */}
-          <View style={[styles.glow, wide ? { right: -120, bottom: -160 } : { left: -60, bottom: -140 }]} />
-          <View style={[styles.glowCore, wide ? { right: 60, bottom: -60 } : { left: 60, bottom: -40 }]} />
-          <View style={[styles.stage, wide ? { right: 0, top: 0 } : { left: 0, bottom: 0 }]}>
-            <HeroVisual width={stageW} height={stageH} compact={!wide} />
-          </View>
-          {/* voile sombre pour garder le texte lisible */}
-          <LinearGradient
-            colors={['rgba(6,14,34,0.94)', 'rgba(6,14,34,0.7)', 'rgba(6,14,34,0)']}
-            locations={wide ? [0, 0.4, 0.62] : [0, 0.5, 0.7]}
-            start={{ x: 0, y: 0 }}
-            end={wide ? { x: 1, y: 0 } : { x: 0, y: 1 }}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <LinearGradient
-            colors={['rgba(8,19,41,0)', theme.background]}
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 140 }}
-            pointerEvents="none"
-          />
+    <View style={styles.root} {...pan.panHandlers}>
+      <LinearGradient colors={['#060E22', '#0E2149', '#1B3A73']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={[styles.glow, wide ? { right: -120, bottom: -160 } : { left: -60, bottom: -140 }]} />
+      <View style={[styles.glowCore, wide ? { right: 60, bottom: -60 } : { left: 60, bottom: -40 }]} />
 
-          <SafeAreaView edges={['top']} style={[styles.heroContent, { paddingHorizontal: pad }]}>
-            {/* ───── NAV ───── */}
-            <Reveal>
-              <View style={styles.nav}>
-                <View style={styles.brand}>
-                  <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="cover" />
-                  {/* Sur téléphone, le nom ne tient pas à côté des deux boutons : le logo suffit. */}
-                  {width >= 440 && <ThemedText style={[styles.brandText, mono, { fontSize: 13 }]}>Padel Match</ThemedText>}
-                </View>
-                {wide && (
-                  <View style={styles.navLinks}>
-                    {[
-                      ['how', 'Comment ça marche'],
-                      ['features', 'Fonctionnalités'],
-                      ['levels', 'Niveaux'],
-                    ].map(([k, label]) => (
-                      <Pressable key={k} onPress={() => goTo(k)}>
-                        <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>
-                          {label}
-                        </ThemedText>
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-                <View style={styles.navActions}>
-                  <Pressable onPress={goLogin} style={styles.navGhost}>
-                    <ThemedText style={[mono, { fontSize: 12 }]}>Connexion</ThemedText>
-                  </Pressable>
-                  <Pressable onPress={goRegister} style={styles.navCta}>
-                    <ThemedText style={[mono, { fontSize: 12 }]}>S’inscrire</ThemedText>
-                  </Pressable>
-                </View>
-              </View>
-            </Reveal>
+      {/* Terrain 3D persistant : la caméra tourne autour à chaque scène. */}
+      <View pointerEvents="none" style={[styles.stage, { width: stageW, height: stageH }, wide ? { right: 0, top: 0 } : { left: 0, bottom: 0 }]}>
+        <PadelCourt3D width={stageW} height={stageH} fit={COURT_FIT} t={t} poses={poses} />
+      </View>
+      {/* Cartes-balles : seulement sur la scène d'accueil. */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.stage,
+          { width: stageW, height: stageH, opacity: t.interpolate({ inputRange: [0, 0.45], outputRange: [1, 0], extrapolate: 'clamp' }) },
+          wide ? { right: 0, top: 0 } : { left: 0, bottom: 0 },
+        ]}
+      >
+        <HeroCards width={stageW} height={stageH} compact={!wide} />
+      </Animated.View>
 
-            {/* ───── TEXTE DU HERO ───── */}
-            <View style={[styles.heroCopy, wide ? { flex: 1, justifyContent: 'center', maxWidth: 700, paddingBottom: 40 } : { marginTop: 48 }]}>
-              <Reveal delay={80}>
-                <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>
-                  01 / Matchmaking de padel · Tunisie
-                </ThemedText>
-              </Reveal>
-              <Reveal delay={160}>
-                <ThemedText style={[styles.h1, { fontSize: h1Size, lineHeight: h1Line, letterSpacing: h1Space }]}>
-                  Trouve tes partenaires de{' '}
-                  <ThemedText style={{ color: theme.primary, fontSize: h1Size, lineHeight: h1Line, fontWeight: '300', letterSpacing: h1Space }}>
-                    padel.
-                  </ThemedText>
-                </ThemedText>
-              </Reveal>
-              <Reveal delay={240}>
-                <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>
-                  Où le match commence.
-                </ThemedText>
-              </Reveal>
-              <Reveal delay={300}>
-                <ThemedText themeColor="textSecondary" style={[styles.lead, { fontSize: wide ? 17 : 16, lineHeight: wide ? 27 : 24 }]}>
-                  Dis-nous ton niveau et tes dates. On forme des groupes de 4 joueurs de ton niveau et on ouvre le chat :
-                  il ne reste qu’à réserver le terrain.
-                </ThemedText>
-              </Reveal>
-              <Reveal delay={380}>
-                <View style={[styles.ctaRow, !wide && { flexDirection: 'column', alignItems: 'stretch' }]}>
-                  <PrimaryButton label="Commencer gratuitement" arrow onPress={goRegister} />
-                  <PrimaryButton label="J’ai déjà un compte" variant="outline" onPress={goLogin} />
-                </View>
-              </Reveal>
-              <Reveal delay={460}>
-                <View style={styles.proof}>
-                  {['Groupes de 4', 'Chat intégré', 'Niveaux P25 → P1000'].map((t) => (
-                    <View key={t} style={styles.proofItem}>
-                      <ThemedText style={{ color: theme.primary, fontSize: 13 }}>✓</ThemedText>
-                      <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 11 }]}>
-                        {t}
-                      </ThemedText>
-                    </View>
-                  ))}
-                </View>
-              </Reveal>
+      {/* ───── 00 · ACCUEIL ───── */}
+      <Animated.View style={[styles.layer, layer(0)]} pointerEvents={index === 0 ? 'auto' : 'none'}>
+        {veil([dark, mid, none], { x: 0, y: 0 }, wide ? { x: 1, y: 0 } : { x: 0, y: 1 }, wide ? [0, 0.4, 0.62] : [0, 0.5, 0.72])}
+        <View style={[sceneBox, { justifyContent: wide ? 'center' : 'flex-start', paddingTop: wide ? 110 : 120 }]}>
+          <View style={{ maxWidth: wide ? 720 : undefined, gap: wide ? 22 : 18 }}>
+            <Enter active={index === 0} order={0}>
+              <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>01 / Matchmaking de padel · Tunisie</ThemedText>
+            </Enter>
+            <View>
+              {['Trouve tes', 'partenaires de'].map((line, k) => (
+                <Enter key={line} active={index === 0} order={1 + k}>
+                  <ThemedText style={titleStyle(h1)}>{line}</ThemedText>
+                </Enter>
+              ))}
+              <Enter active={index === 0} order={3}>
+                <ThemedText style={[titleStyle(h1), { color: theme.primary }]}>padel.</ThemedText>
+              </Enter>
             </View>
-          </SafeAreaView>
+            <Enter active={index === 0} order={4}>
+              <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>Où le match commence.</ThemedText>
+            </Enter>
+            <Enter active={index === 0} order={5}>
+              <ThemedText themeColor="textSecondary" style={{ maxWidth: 540, fontSize: wide ? 17 : 15, lineHeight: wide ? 27 : 23 }}>
+                Dis-nous ton niveau et tes dates. On forme des groupes de 4 joueurs de ton niveau et on ouvre le chat : il ne reste qu’à réserver le terrain.
+              </ThemedText>
+            </Enter>
+            <Enter active={index === 0} order={6}>
+              <View style={[styles.ctaRow, !wide && { flexDirection: 'column', alignItems: 'stretch' }]}>
+                <PrimaryButton label="Commencer gratuitement" arrow onPress={goRegister} />
+                <PrimaryButton label="J’ai déjà un compte" variant="outline" onPress={goLogin} />
+              </View>
+            </Enter>
+          </View>
         </View>
+      </Animated.View>
 
-        <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.page, { paddingHorizontal: pad }]}>
-          {/* ───── COMMENT ÇA MARCHE ───── */}
-          <View onLayout={mark('how')} style={styles.section}>
-            <ThemedText type="eyebrow" themeColor="textSecondary">
-              02 / Comment ça marche
-            </ThemedText>
-            <ThemedText type="subtitle" style={[styles.h2, { fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38 }]}>
-              Trois étapes, <ThemedText style={{ color: theme.primary, fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38, fontWeight: '300', letterSpacing: -2 }}>zéro prise de tête</ThemedText>
-            </ThemedText>
-            <View style={[styles.grid, wide && { flexDirection: 'row' }]}>
-              {STEPS.map((s) => (
-                <View key={s.n} style={[styles.stepCard, wide && { flex: 1 }]}>
-                  <ThemedText type="eyebrow" style={{ color: theme.primary }}>
-                    {s.n}
-                  </ThemedText>
-                  <ThemedText style={styles.cardTitle}>{s.title}</ThemedText>
-                  <ThemedText themeColor="textSecondary" style={styles.cardText}>
-                    {s.text}
-                  </ThemedText>
-                </View>
+      {/* ───── 01 · COMMENT ÇA MARCHE (titre à droite) ───── */}
+      <Animated.View style={[styles.layer, layer(1)]} pointerEvents={index === 1 ? 'auto' : 'none'}>
+        {veil([none, mid, dark], { x: 0, y: 0 }, wide ? { x: 1, y: 0 } : { x: 0, y: 1 }, wide ? [0.3, 0.55, 1] : [0, 0.45, 1])}
+        <View style={[sceneBox, { justifyContent: 'center', alignItems: wide ? 'flex-end' : 'flex-start' }]}>
+          <View style={{ maxWidth: wide ? 760 : undefined, gap: wide ? 28 : 20, alignItems: wide ? 'flex-end' : 'flex-start' }}>
+            <Enter active={index === 1} order={0}>
+              <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>02 / Comment ça marche</ThemedText>
+            </Enter>
+            <View style={{ alignItems: wide ? 'flex-end' : 'flex-start' }}>
+              {['Trois étapes,', 'zéro prise'].map((line, k) => (
+                <Enter key={line} active={index === 1} order={1 + k}>
+                  <ThemedText style={[titleStyle(h2), wide && { textAlign: 'right' }]}>{line}</ThemedText>
+                </Enter>
+              ))}
+              <Enter active={index === 1} order={3}>
+                <ThemedText style={[titleStyle(h2), { color: theme.primary }, wide && { textAlign: 'right' }]}>de tête.</ThemedText>
+              </Enter>
+            </View>
+            <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 14 }}>
+              {STEPS.map((s, k) => (
+                <Enter key={s.n} active={index === 1} order={4 + k} style={wide ? { width: 220 } : undefined}>
+                  <View style={[styles.stepRow, wide && { alignItems: 'flex-end' }]}>
+                    <ThemedText style={[mono, { fontSize: 12, color: theme.primary }]}>{s.n}</ThemedText>
+                    <ThemedText style={{ fontSize: wide ? 22 : 18, lineHeight: wide ? 26 : 22, fontWeight: '400', letterSpacing: -0.6, textAlign: wide ? 'right' : 'left' }}>
+                      {s.title}
+                    </ThemedText>
+                    <ThemedText themeColor="textSecondary" style={{ fontSize: 14, lineHeight: 21, textAlign: wide ? 'right' : 'left' }}>
+                      {s.text}
+                    </ThemedText>
+                  </View>
+                </Enter>
               ))}
             </View>
           </View>
+        </View>
+      </Animated.View>
 
-          {/* ───── BENTO ───── */}
-          <View onLayout={mark('features')} style={styles.section}>
-            <ThemedText type="eyebrow" themeColor="textSecondary">
-              03 / Fonctionnalités
-            </ThemedText>
-            <ThemedText type="subtitle" style={[styles.h2, { fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38 }]}>
-              Tout pour jouer, <ThemedText style={{ color: theme.primary, fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38, fontWeight: '300', letterSpacing: -2 }}>rien de superflu</ThemedText>
-            </ThemedText>
-
-            <View style={[styles.bento, wide && { flexDirection: 'row' }]}>
-              <View style={[styles.col, wide && { flex: 1.4 }]}>
-                <LinearGradient
-                  colors={['rgba(255,138,61,0.16)', 'rgba(255,138,61,0.02)']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[styles.bentoCard, { borderColor: 'rgba(255,138,61,0.25)', minHeight: wide ? 260 : 220 }]}
-                >
-                  <ThemedText style={styles.bentoIcon}>🎯</ThemedText>
-                  <ThemedText style={styles.cardTitle}>Matching par niveau et par région</ThemedText>
-                  <ThemedText themeColor="textSecondary" style={styles.cardText}>
-                    Un groupe par date où tu es disponible. Fini les parties déséquilibrées : on te met avec des joueurs de
-                    ton niveau, près de chez toi.
-                  </ThemedText>
-                </LinearGradient>
-                <View style={[styles.bentoCard, { minHeight: 170 }]}>
-                  <ThemedText style={styles.bentoIcon}>👥</ThemedText>
-                  <ThemedText style={styles.cardTitle}>Joue en binôme</ThemedText>
-                  <ThemedText themeColor="textSecondary" style={styles.cardText}>
-                    Tu as déjà un partenaire ? Inscrivez-vous en duo, on trouve les deux autres.
-                  </ThemedText>
-                </View>
-              </View>
-              <View style={[styles.col, wide && { flex: 1 }]}>
-                <View style={[styles.bentoCard, { minHeight: 170 }]}>
-                  <ThemedText style={styles.bentoIcon}>💬</ThemedText>
-                  <ThemedText style={styles.cardTitle}>Chat de groupe</ThemedText>
-                  <ThemedText themeColor="textSecondary" style={styles.cardText}>
-                    Proposez un horaire, validez-le, confirmez la réservation du terrain. Tout au même endroit.
-                  </ThemedText>
-                </View>
-                <View style={[styles.bentoCard, { minHeight: 170 }]}>
-                  <ThemedText style={styles.bentoIcon}>🔖</ThemedText>
-                  <ThemedText style={styles.cardTitle}>Joueurs enregistrés</ThemedText>
-                  <ThemedText themeColor="textSecondary" style={styles.cardText}>
-                    Gardez les bons partenaires de côté et écrivez-leur en privé.
-                  </ThemedText>
-                </View>
-                <View style={[styles.bentoCard, { minHeight: 170 }]}>
-                  <ThemedText style={styles.bentoIcon}>🛡️</ThemedText>
-                  <ThemedText style={styles.cardTitle}>Communauté sûre</ThemedText>
-                  <ThemedText themeColor="textSecondary" style={styles.cardText}>
-                    Signalement de joueurs et modération pour garder un jeu fair-play.
-                  </ThemedText>
-                </View>
-              </View>
-            </View>
+      {/* ───── 02 · FONCTIONNALITÉS (titre en bas à gauche) ───── */}
+      <Animated.View style={[styles.layer, layer(2)]} pointerEvents={index === 2 ? 'auto' : 'none'}>
+        {veil([none, mid, dark], { x: 0, y: 0 }, { x: 0, y: 1 }, [0.15, 0.55, 1])}
+        <View style={[sceneBox, { justifyContent: 'flex-end', gap: wide ? 34 : 18 }]}>
+          <View>
+            <Enter active={index === 2} order={0}>
+              <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12, marginBottom: 14 }]}>03 / Fonctionnalités</ThemedText>
+            </Enter>
+            <Enter active={index === 2} order={1}>
+              <ThemedText style={titleStyle(h2)}>Tout pour jouer,</ThemedText>
+            </Enter>
+            <Enter active={index === 2} order={2}>
+              <ThemedText style={[titleStyle(h2), { color: theme.primary }]}>rien de superflu.</ThemedText>
+            </Enter>
           </View>
+          <View style={[styles.featureWrap, wide ? { flexDirection: 'row', gap: 14 } : { gap: 8 }]}>
+            {FEATURES.map((f, k) => (
+              <Enter key={f.title} active={index === 2} order={3 + k} style={wide ? { flex: 1 } : undefined}>
+                <View style={[styles.featureCard, wide ? { height: 186, justifyContent: 'flex-end' } : { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }]}>
+                  <ThemedText style={{ fontSize: wide ? 26 : 20 }}>{f.icon}</ThemedText>
+                  <View style={{ flex: wide ? undefined : 1, gap: 6 }}>
+                    <ThemedText style={{ fontSize: wide ? 17 : 15, lineHeight: wide ? 21 : 19, fontWeight: '500', letterSpacing: -0.4 }}>{f.title}</ThemedText>
+                    {wide && (
+                      <ThemedText themeColor="textSecondary" style={{ fontSize: 13, lineHeight: 19 }}>
+                        {f.text}
+                      </ThemedText>
+                    )}
+                  </View>
+                </View>
+              </Enter>
+            ))}
+          </View>
+        </View>
+      </Animated.View>
 
-          {/* ───── NIVEAUX ───── */}
-          <View onLayout={mark('levels')} style={styles.section}>
-            <ThemedText type="eyebrow" themeColor="textSecondary">
-              04 / Niveaux
-            </ThemedText>
-            <ThemedText type="subtitle" style={[styles.h2, { fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38 }]}>
-              Un questionnaire, <ThemedText style={{ color: theme.primary, fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38, fontWeight: '300', letterSpacing: -2 }}>ton vrai niveau</ThemedText>
-            </ThemedText>
-            <ThemedText themeColor="textSecondary" style={[styles.lead, { marginTop: 8 }]}>
-              Quelques questions sur ton service, ton filet, ta bandeja… et on place ton niveau, du débutant au
-              compétiteur.
-            </ThemedText>
+      {/* ───── 03 · NIVEAUX (titre à gauche, gros plan sur le filet) ───── */}
+      <Animated.View style={[styles.layer, layer(3)]} pointerEvents={index === 3 ? 'auto' : 'none'}>
+        {veil([dark, mid, none], { x: 0, y: 0 }, wide ? { x: 1, y: 0 } : { x: 0, y: 1 }, wide ? [0, 0.42, 0.7] : [0, 0.55, 0.85])}
+        <View style={[sceneBox, { justifyContent: 'center' }]}>
+          <View style={{ maxWidth: wide ? 820 : undefined, gap: wide ? 24 : 18 }}>
+            <Enter active={index === 3} order={0}>
+              <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>04 / Niveaux</ThemedText>
+            </Enter>
+            <View>
+              <Enter active={index === 3} order={1}>
+                <ThemedText style={titleStyle(h2)}>Un questionnaire,</ThemedText>
+              </Enter>
+              <Enter active={index === 3} order={2}>
+                <ThemedText style={[titleStyle(h2), { color: theme.primary }]}>ton vrai niveau.</ThemedText>
+              </Enter>
+            </View>
+            <Enter active={index === 3} order={3}>
+              <ThemedText themeColor="textSecondary" style={{ maxWidth: 520, fontSize: wide ? 17 : 15, lineHeight: wide ? 27 : 23 }}>
+                Quelques questions sur ton service, ton filet, ta bandeja… et on place ton niveau, du débutant au compétiteur.
+              </ThemedText>
+            </Enter>
             <View style={styles.levelRow}>
               {LEVELS.map((l, i) => (
-                <View
-                  key={l}
-                  style={[
-                    styles.levelPill,
-                    {
-                      borderColor: `rgba(255,138,61,${0.15 + i * 0.12})`,
-                      backgroundColor: `rgba(255,138,61,${0.02 + i * 0.03})`,
-                    },
-                  ]}
-                >
-                  <ThemedText style={{ fontSize: wide ? 28 : 22, fontWeight: '500', letterSpacing: -1 }}>{l}</ThemedText>
-                </View>
+                <Enter key={l} active={index === 3} order={4 + i * 0.6}>
+                  <View
+                    style={[
+                      styles.levelPill,
+                      {
+                        borderColor: `rgba(255,138,61,${0.25 + i * 0.12})`,
+                        backgroundColor: `rgba(255,138,61,${0.04 + i * 0.035})`,
+                        paddingVertical: wide ? 14 : 10,
+                        paddingHorizontal: wide ? 26 : 16,
+                      },
+                    ]}
+                  >
+                    <ThemedText style={{ fontSize: wide ? 26 : 18, fontWeight: '300', letterSpacing: -1 }}>{l}</ThemedText>
+                  </View>
+                </Enter>
               ))}
             </View>
           </View>
+        </View>
+      </Animated.View>
 
-          {/* ───── CTA FINAL ───── */}
-          <View style={styles.section}>
-            <LinearGradient
-              colors={['#FF8A3D', '#FF6A2B']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.finalCta, { padding: wide ? 64 : 28 }]}
-            >
-              <ThemedText
-                type="title"
-                style={{ color: theme.textOnPrimary, fontSize: wide ? 68 : 42, lineHeight: wide ? 68 : 42, textAlign: 'center' }}
-              >
-                Ton prochain match{' '}
-                <ThemedText style={{ color: theme.textOnPrimary, fontSize: wide ? 68 : 42, lineHeight: wide ? 68 : 42, fontWeight: '300', letterSpacing: -2 }}>
-                  t’attend.
-                </ThemedText>
-              </ThemedText>
-              <ThemedText style={{ color: 'rgba(10,18,0,0.7)', textAlign: 'center', fontSize: 17, lineHeight: 25, maxWidth: 520 }}>
+      {/* ───── 04 · REJOINS-NOUS (centré) ───── */}
+      <Animated.View style={[styles.layer, layer(4)]} pointerEvents={index === 4 ? 'auto' : 'none'}>
+        <LinearGradient colors={['rgba(6,14,34,0.72)', 'rgba(6,14,34,0.62)', 'rgba(6,14,34,0.85)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        <View style={[sceneBox, { justifyContent: 'center', alignItems: 'center' }]}>
+          <View style={{ alignItems: 'center', gap: wide ? 26 : 20, maxWidth: 860 }}>
+            <Enter active={index === 4} order={0}>
+              <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>05 / Rejoins-nous</ThemedText>
+            </Enter>
+            <View style={{ alignItems: 'center' }}>
+              <Enter active={index === 4} order={1}>
+                <ThemedText style={[titleStyle(wide ? 84 : 42), { textAlign: 'center' }]}>Ton prochain match</ThemedText>
+              </Enter>
+              <Enter active={index === 4} order={2}>
+                <ThemedText style={[titleStyle(wide ? 84 : 42), { textAlign: 'center', color: theme.primary }]}>t’attend.</ThemedText>
+              </Enter>
+            </View>
+            <Enter active={index === 4} order={3}>
+              <ThemedText themeColor="textSecondary" style={{ textAlign: 'center', maxWidth: 480, fontSize: wide ? 17 : 15, lineHeight: wide ? 27 : 23 }}>
                 Crée ton profil en 2 minutes et rejoins ton premier groupe de padel.
               </ThemedText>
-              <Pressable onPress={goRegister} style={styles.finalBtn}>
-                <ThemedText type="smallBold" style={{ color: '#fff', fontSize: 16 }}>
-                  Créer mon compte
-                </ThemedText>
-                <ThemedText style={{ color: theme.primary, fontSize: 16 }}>→</ThemedText>
-              </Pressable>
-            </LinearGradient>
+            </Enter>
+            <Enter active={index === 4} order={4}>
+              <PrimaryButton label="Créer mon compte" arrow onPress={goRegister} />
+            </Enter>
           </View>
+        </View>
+        <View style={[styles.footer, { paddingHorizontal: pad }]}>
+          <Pressable onPress={() => router.push('/admin-login')}>
+            <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 11, opacity: 0.7 }]}>Espace administration</ThemedText>
+          </Pressable>
+        </View>
+      </Animated.View>
 
-          {/* ───── FOOTER ───── */}
-          <View style={[styles.footer, !wide && { flexDirection: 'column', gap: 12 }]}>
-            <View style={styles.brand}>
-              <Image source={require('@/assets/images/icon.png')} style={[styles.logo, { width: 26, height: 26, borderRadius: 7 }]} />
-              <ThemedText type="small" themeColor="textSecondary">
-                © 2026 Padel Match
-              </ThemedText>
+      {/* ───── NAV (toujours visible) ───── */}
+      <SafeAreaView edges={['top']} style={styles.navWrap} pointerEvents="box-none">
+        <View style={[styles.nav, { paddingHorizontal: pad }]}>
+          <Pressable onPress={() => go(0)} style={styles.brand}>
+            <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="cover" />
+            {width >= 440 && <ThemedText style={[mono, { fontSize: 13, fontWeight: '600' }]}>Padel Match</ThemedText>}
+          </Pressable>
+          {wide && (
+            <View style={styles.navLinks}>
+              {[
+                ['how', 'Comment ça marche'],
+                ['features', 'Fonctionnalités'],
+                ['levels', 'Niveaux'],
+              ].map(([k, label]) => {
+                const active = index === SCENE_FOR_LINK[k];
+                return (
+                  <Pressable key={k} onPress={() => go(SCENE_FOR_LINK[k])} style={styles.navLink}>
+                    <ThemedText themeColor={active ? 'text' : 'textSecondary'} style={[mono, { fontSize: 12 }]}>{label}</ThemedText>
+                    <View style={[styles.navUnderline, { opacity: active ? 1 : 0, backgroundColor: theme.primary }]} />
+                  </Pressable>
+                );
+              })}
             </View>
-            <Pressable onPress={() => router.push('/admin-login')}>
-              <ThemedText type="small" themeColor="textSecondary" style={{ opacity: 0.6 }}>
-                Espace administration
-              </ThemedText>
+          )}
+          <View style={styles.navActions}>
+            <Pressable onPress={goLogin} style={styles.navGhost}>
+              <ThemedText style={[mono, { fontSize: 12 }]}>Connexion</ThemedText>
+            </Pressable>
+            <Pressable onPress={goRegister} style={styles.navCta}>
+              <ThemedText style={[mono, { fontSize: 12 }]}>S’inscrire</ThemedText>
             </Pressable>
           </View>
-        </SafeAreaView>
-      </ScrollView>
+        </View>
+      </SafeAreaView>
+
+      {/* ───── Repères : points de progression + compteur ───── */}
+      <View style={[styles.dots, { right: wide ? 28 : 10 }]} pointerEvents="box-none">
+        {SCENES.map((name, i) => (
+          <Pressable key={name} onPress={() => go(i)} hitSlop={10} style={styles.dotHit}>
+            <View style={[styles.dot, { width: i === index ? 34 : 14, backgroundColor: i === index ? theme.primary : 'rgba(255,255,255,0.35)' }]} />
+          </Pressable>
+        ))}
+      </View>
+      <View style={[styles.counter, { left: pad }]} pointerEvents="none">
+        <ThemedText style={[mono, { fontSize: 12 }]}>
+          {String(index + 1).padStart(2, '0')} / {String(N).padStart(2, '0')}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 11 }]}>{SCENES[index]}</ThemedText>
+      </View>
+      {index < N - 1 && (
+        <Pressable onPress={() => go(index + 1)} style={[styles.hint, { right: wide ? 70 : undefined, alignSelf: wide ? undefined : 'center' }]}>
+          <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 11 }]}>{Platform.OS === 'web' && wide ? 'Défile' : 'Glisse'} ↓</ThemedText>
+        </Pressable>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { width: '100%', maxWidth: 1240, paddingBottom: 24, marginTop: -30 },
-  heroContent: { width: '100%', maxWidth: 1240, height: '100%', alignSelf: 'center' },
+  root: { flex: 1, overflow: 'hidden', backgroundColor: '#081329' },
   stage: { position: 'absolute' },
   glow: { position: 'absolute', width: 620, height: 620, borderRadius: 310, backgroundColor: 'rgba(255,138,61,0.06)' },
   glowCore: { position: 'absolute', width: 340, height: 340, borderRadius: 170, backgroundColor: 'rgba(255,138,61,0.07)' },
-  nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 14,
-    paddingVertical: 10,
-  },
+  layer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  sceneBox: { flex: 1, width: '100%', maxWidth: 1360, alignSelf: 'center' },
+  ctaRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', marginTop: 4 },
+  navWrap: { position: 'absolute', top: 0, left: 0, right: 0 },
+  nav: { width: '100%', maxWidth: 1360, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, paddingVertical: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 32, height: 32, borderRadius: 9 },
-  brandText: { fontSize: 17, fontWeight: '600', letterSpacing: -0.5 },
-  navLinks: { flexDirection: 'row', gap: 32 },
+  navLinks: { flexDirection: 'row', gap: 34 },
+  navLink: { paddingVertical: 6, gap: 5, alignItems: 'center' },
+  navUnderline: { height: 2, width: '100%', borderRadius: 1 },
   navActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   navGhost: { paddingVertical: 10, paddingHorizontal: 14 },
   navCta: { paddingVertical: 9, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
-  heroCopy: { gap: 22 },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  h1: { fontWeight: '300', textTransform: 'uppercase' },
-  lead: { maxWidth: 560 },
-  ctaRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', marginTop: 4 },
-  proof: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 6 },
-  proofItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  section: { marginTop: 110, gap: 14 },
-  h2: { letterSpacing: -2, fontWeight: '300', textTransform: 'uppercase' },
-  grid: { gap: 14, marginTop: 22 },
-  stepCard: {
-    gap: 10,
-    padding: 26,
-    borderRadius: 28,
+  stepRow: { gap: 8 },
+  featureWrap: { width: '100%' },
+  featureCard: {
+    gap: 12,
+    padding: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: Glass.line,
-    backgroundColor: Glass.card,
+    backgroundColor: 'rgba(10,22,48,0.62)',
+    ...Platform.select({ web: { backdropFilter: 'blur(14px)' } as object, default: {} }),
   },
-  cardTitle: { fontSize: 22, lineHeight: 27, fontWeight: '500', letterSpacing: -0.8 },
-  cardText: { fontSize: 15, lineHeight: 23 },
-  bento: { gap: 14, marginTop: 22 },
-  col: { gap: 14 },
-  bentoCard: {
-    gap: 10,
-    padding: 26,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: Glass.line,
-    backgroundColor: Glass.card,
-    justifyContent: 'flex-end',
-  },
-  bentoIcon: { fontSize: 28, lineHeight: 34 },
-  levelRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 20 },
-  levelPill: { paddingVertical: 16, paddingHorizontal: 28, borderRadius: 999, borderWidth: 1 },
-  finalCta: { borderRadius: 36, alignItems: 'center', gap: 22 },
-  finalBtn: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-    backgroundColor: '#0A1630',
-    paddingVertical: 16,
-    paddingHorizontal: 30,
-    borderRadius: 999,
-    marginTop: 6,
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 80,
-    paddingTop: 24,
-    borderTopWidth: 1,
-    borderTopColor: Glass.line,
-  },
+  levelRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
+  levelPill: { borderRadius: 999, borderWidth: 1 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 22, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' },
+  dots: { position: 'absolute', top: '50%', marginTop: -50, alignItems: 'flex-end', gap: 2 },
+  dotHit: { paddingVertical: 8 },
+  dot: { height: 2, borderRadius: 1 },
+  counter: { position: 'absolute', bottom: 28, gap: 4 },
+  hint: { position: 'absolute', bottom: 24, paddingVertical: 6, paddingHorizontal: 10 },
 });

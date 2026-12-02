@@ -269,14 +269,41 @@ export function courtGeometry(width: number, height: number, fit = 0.86) {
   };
 }
 
-export function PadelCourt3D({ width, height, fit }: { width: number; height: number; fit?: number }) {
+/** Pose de la caméra autour du terrain : décalage écran (px), inclinaison, rotation sur lui-même (deg) et zoom. */
+export type CourtPose = { tx: number; ty: number; rx: number; rz: number; s: number };
+
+export function PadelCourt3D({
+  width,
+  height,
+  fit,
+  t,
+  poses,
+}: {
+  width: number;
+  height: number;
+  fit?: number;
+  /** Avancement de la scène (0, 1, 2…) : la caméra glisse d'une pose à l'autre. Web uniquement. */
+  t?: Animated.Value;
+  poses?: CourtPose[];
+}) {
   const { cw, cl, wall } = courtGeometry(width, height, fit);
+  const d = cw * 3.2;
+  const animated = Platform.OS === 'web' && t && poses && poses.length > 1;
+  const transform = animated
+    ? t.interpolate({
+        inputRange: poses.map((_, i) => i),
+        outputRange: poses.map(
+          (q) =>
+            `translate(${q.tx}px, ${q.ty}px) perspective(${d}px) rotateX(${q.rx}deg) rotateZ(${q.rz}deg) scale3d(${q.s}, ${q.s}, ${q.s})`,
+        ),
+      })
+    : [{ perspective: d }, { rotateX: `${COURT_TILT}deg` }];
   const net = cw * 0.1; // ~0,9 m
   const line = Math.max(2, cw * 0.012);
   const white = 'rgba(255,255,255,0.95)';
   const preserve = { transformStyle: 'preserve-3d' } as object;
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
       style={
         {
@@ -285,7 +312,7 @@ export function PadelCourt3D({ width, height, fit }: { width: number; height: nu
           height: cl,
           left: (width - cw) / 2,
           top: height * 0.5 - cl / 2 + height * 0.03,
-          transform: [{ perspective: cw * 3.2 }, { rotateX: '52deg' }],
+          transform,
           ...preserve,
         } as object
       }
@@ -349,7 +376,7 @@ export function PadelCourt3D({ width, height, fit }: { width: number; height: nu
           } as object
         }
       />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -463,20 +490,16 @@ export function Bouncy({
   );
 }
 
-const COURT_FIT = 0.92;
+export const COURT_FIT = 0.92;
 
-/**
- * Scène du hero : terrain de padel 3D, avec 3 cartes qui rebondissent sur les vitres comme des balles.
- * Sans cadre : elle se fond dans le fond plein écran du hero.
- */
-export function HeroVisual({ width, height, compact }: { width: number; height: number; compact: boolean }) {
+/** Les cartes qui rebondissent sur les vitres du terrain (même repère que le terrain de la scène d'accueil). */
+export function HeroCards({ width, height, compact }: { width: number; height: number; compact: boolean }) {
   const geom = courtGeometry(width, height, COURT_FIT);
   const g = compact ? 175 : 215;
   const c = compact ? 180 : 220;
   const l = compact ? 185 : 230;
   return (
     <View pointerEvents="none" style={{ width, height }}>
-      <PadelCourt3D width={width} height={height} fit={COURT_FIT} />
       <Bouncy geom={geom} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 100, y: 75 }}>
         <MiniGroupCard />
       </Bouncy>
