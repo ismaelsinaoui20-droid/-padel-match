@@ -238,7 +238,60 @@ function notifyDirectMessage(io, { room, senderId, senderName, recipientId, cont
   });
 }
 
+/** Un joueur invite quelqu'un à jouer en binôme : l'invité reçoit un email. */
+function notifyDuoInvite(inviteId) {
+  return safely('invitation en binôme', async () => {
+    const invite = await prisma.duoInvite.findUnique({
+      where: { id: inviteId },
+      include: { from: { select: { ...USER_SELECT, level: true, region: true } }, to: { select: USER_SELECT } },
+    });
+    if (!invite || invite.status !== 'PENDING' || !canEmail(invite.to)) return;
+    if (!allow(`duo-invite:${invite.id}`, ONCE_COOLDOWN_MS)) return;
+
+    const html = renderEmail({
+      title: `${escapeHtml(invite.from.name)} te propose de jouer en binôme`,
+      lines: [
+        `<b>${escapeHtml(invite.from.name)}</b> voudrait s'inscrire en binôme avec toi (niveau ${escapeHtml(invite.from.level || '?')} · ${escapeHtml(invite.from.region || '?')}).`,
+        "Tu peux accepter ou refuser dans l'appli, dans l'onglet Messages. Rien ne se passe tant que tu n'as pas répondu.",
+      ],
+      ctaLabel: "Voir l'invitation",
+      ctaUrl: `${APP_URL}/messages`,
+    });
+    await deliver(invite.to.email, `${invite.from.name} te propose de jouer en binôme`, html);
+  });
+}
+
+/** L'invité a répondu : l'auteur de l'invitation reçoit un email. */
+function notifyDuoReply(inviteId, accepted) {
+  return safely('réponse à une invitation en binôme', async () => {
+    const invite = await prisma.duoInvite.findUnique({
+      where: { id: inviteId },
+      include: { from: { select: USER_SELECT }, to: { select: USER_SELECT } },
+    });
+    if (!invite || !canEmail(invite.from)) return;
+
+    const html = renderEmail({
+      title: accepted ? `${escapeHtml(invite.to.name)} a accepté ton invitation` : `${escapeHtml(invite.to.name)} a refusé ton invitation`,
+      lines: accepted
+        ? [
+            `Vous êtes inscrits en binôme, <b>${escapeHtml(invite.to.name)}</b> et toi.`,
+            "Vous serez mis dans un groupe dès qu'un autre binôme de même niveau, même région et même date sera inscrit.",
+          ]
+        : [`<b>${escapeHtml(invite.to.name)}</b> ne souhaite pas jouer en binôme pour cette fois.`, "Tu peux inviter quelqu'un d'autre."],
+      ctaLabel: accepted ? 'Voir mes groupes' : "Inviter quelqu'un d'autre",
+      ctaUrl: `${APP_URL}${accepted ? '/matching' : '/duo'}`,
+    });
+    await deliver(
+      invite.from.email,
+      accepted ? `${invite.to.name} a accepté ton invitation en binôme` : `${invite.to.name} a refusé ton invitation en binôme`,
+      html
+    );
+  });
+}
+
 module.exports = {
+  notifyDuoInvite,
+  notifyDuoReply,
   notifyGroupFull,
   notifyGroupMessage,
   notifyTimeProposed,

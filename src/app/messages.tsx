@@ -3,12 +3,13 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { DuoInviteCard } from '@/components/duo-invite-card';
 import { NoTranslate } from '@/components/no-translate';
 import { ThemedText } from '@/components/themed-text';
 import { UnreadBadge } from '@/components/unread-badge';
 import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { api, type Conversation } from '@/lib/api';
+import { api, type Conversation, type DuoInvite } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatClock, formatDayLabel } from '@/lib/format-date';
 
@@ -22,6 +23,7 @@ export default function MessagesScreen() {
   const { token } = useAuth();
   const theme = useTheme();
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [invites, setInvites] = useState<DuoInvite[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -29,6 +31,11 @@ export default function MessagesScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!token) return;
+      // Les invitations en binôme se chargent à part : un échec ici ne doit pas cacher les conversations.
+      api
+        .getDuoInvites(token)
+        .then((res) => setInvites(res.received))
+        .catch(() => {});
       api
         .getConversations(token)
         .then((res) => {
@@ -65,9 +72,23 @@ export default function MessagesScreen() {
             <ThemedText themeColor="textSecondary" style={styles.subtitle}>
               Toutes tes conversations, même celles reçues de joueurs que tu n'as pas enregistrés.
             </ThemedText>
+            {token &&
+              invites.map((invite) => (
+                <DuoInviteCard
+                  key={invite.id}
+                  invite={invite}
+                  token={token}
+                  onAccepted={() => {
+                    setInvites((list) => list.filter((i) => i.id !== invite.id));
+                    router.replace('/matching');
+                  }}
+                  onDeclined={() => setInvites((list) => list.filter((i) => i.id !== invite.id))}
+                />
+              ))}
           </View>
         }
         ListEmptyComponent={
+          invites.length > 0 ? null : (
           <View style={styles.empty}>
             <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
               {loadFailed
@@ -75,6 +96,7 @@ export default function MessagesScreen() {
                 : "Aucune conversation pour le moment. Touche l'icône d'un joueur dans un groupe pour lui écrire."}
             </ThemedText>
           </View>
+          )
         }
         renderItem={({ item }) => {
           const unread = item.unreadCount > 0;
@@ -124,7 +146,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 12, gap: 8, flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  header: { gap: 6, marginTop: 8, marginBottom: 12, paddingHorizontal: 4 },
+  header: { gap: 10, marginTop: 8, marginBottom: 12, paddingHorizontal: 4 },
   title: { fontSize: 40, lineHeight: 46 },
   subtitle: { fontSize: 14, lineHeight: 20 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 20 },

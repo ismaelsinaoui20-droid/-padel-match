@@ -43,10 +43,12 @@ async function canChat(userId, otherId) {
 }
 
 router.get('/unread-count', requireAuth, async (req, res) => {
-  const count = await prisma.directMessage.count({
-    where: { recipientId: req.userId, read: false },
-  });
-  res.json({ count });
+  // Les invitations en binôme en attente comptent comme des messages non lus (badge de l'onglet Messages).
+  const [messages, invites] = await Promise.all([
+    prisma.directMessage.count({ where: { recipientId: req.userId, read: false } }),
+    prisma.duoInvite.count({ where: { toId: req.userId, status: 'PENDING' } }),
+  ]);
+  res.json({ count: messages + invites });
 });
 
 router.get('/conversations', requireAuth, async (req, res) => {

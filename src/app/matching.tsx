@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Badge } from '@/components/badge';
 import { Card } from '@/components/card';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { UnreadBadge } from '@/components/unread-badge';
-import { api, type MatchGroup } from '@/lib/api';
+import { api, type DuoInvite, type MatchGroup } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateLabel } from '@/lib/format-date';
 import { isMatchPast } from '@/lib/is-past';
@@ -54,10 +55,13 @@ function GroupCard({ group }: { group: MatchGroup }) {
             </ThemedView>
           )}
         </ThemedView>
-        <ThemedText themeColor="textSecondary" style={styles.level}>
-          Niveau {group.level} · {group.region}
-          {group.isDuo ? ' · Binôme' : ''}
-        </ThemedText>
+        <ThemedView style={styles.levelRow}>
+          <ThemedText themeColor="textSecondary" style={styles.level}>
+            Niveau {group.level} · {group.region}
+          </ThemedText>
+          {/* Seulement pour un binôme : un groupe de joueurs seuls n'affiche rien de plus. */}
+          {group.isDuo && <Badge label="Binôme" tone="primary" />}
+        </ThemedView>
       </ThemedView>
 
       <ThemedView style={styles.slotRow}>
@@ -159,6 +163,7 @@ export default function MatchingScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [invites, setInvites] = useState<DuoInvite[]>([]);
 
   const loadStatus = useCallback(async () => {
     if (!token) return;
@@ -178,7 +183,10 @@ export default function MatchingScreen() {
 
   useEffect(() => {
     if (!token) return;
-    const fetchUnread = () => api.getUnreadDmCount(token).then((res) => setUnreadCount(res.count));
+    const fetchUnread = () => {
+      api.getUnreadDmCount(token).then((res) => setUnreadCount(res.count));
+      api.getDuoInvites(token).then((res) => setInvites(res.received)).catch(() => {});
+    };
     fetchUnread();
     const unreadInterval = setInterval(fetchUnread, 15000);
     const statusInterval = setInterval(async () => {
@@ -192,6 +200,7 @@ export default function MatchingScreen() {
   }, [token]);
 
   const hasDuoGroup = groups.some((g) => g.isDuo);
+  const firstInvite = invites[0];
 
   if (isLoading) {
     return (
@@ -238,6 +247,23 @@ export default function MatchingScreen() {
             </Pressable>
           ))}
         </ThemedView>
+
+        {firstInvite && (
+          <Pressable
+            onPress={() => router.push('/messages')}
+            style={[styles.inviteBanner, { backgroundColor: 'rgba(255,138,61,0.1)', borderColor: 'rgba(255,138,61,0.45)' }]}
+          >
+            <ThemedView style={{ flex: 1, gap: 2, backgroundColor: 'transparent' }}>
+              <ThemedText type="smallBold">
+                {invites.length > 1 ? `${invites.length} invitations en binôme` : `${firstInvite.from.name} te propose de jouer en binôme`}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Touche ici pour accepter ou refuser.
+              </ThemedText>
+            </ThemedView>
+            <ThemedText style={{ color: theme.primary, fontSize: 20 }}>→</ThemedText>
+          </Pressable>
+        )}
 
         {!hasDuoGroup && (
           <PrimaryButton
@@ -287,6 +313,8 @@ const styles = StyleSheet.create({
   doneBadge: { paddingVertical: 2, paddingHorizontal: Spacing.two, borderRadius: 999 },
   dayName: { fontSize: 26, lineHeight: 30 },
   level: { fontSize: 14 },
+  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: Spacing.two },
+  inviteBanner: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, padding: Spacing.three, borderRadius: 20, borderWidth: 1 },
   slotRow: { flexDirection: 'row', gap: Spacing.three, justifyContent: 'center', marginVertical: Spacing.one },
   slot: {
     width: 52,

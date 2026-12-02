@@ -8,6 +8,7 @@ async function resetCycle() {
   await prisma.courtBookingVote.deleteMany({});
   await prisma.matchGroupMember.deleteMany({});
   await prisma.matchGroup.deleteMany({});
+  await prisma.duoInvite.deleteMany({});
   await prisma.user.updateMany({ data: { availableDates: [] } });
   console.log('[cron] Cycle reset: availability and groups cleared, accounts kept.');
 }

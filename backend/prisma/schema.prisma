@@ -16,6 +16,13 @@ enum Level {
   P1000
 }
 
+enum DuoInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
 enum GroupStatus {
   OPEN
   FULL
@@ -49,6 +56,23 @@ model User {
   reportsReceived   PlayerReport[]   @relation("Reported")
   sentDirectMessages     DirectMessage[] @relation("DMSender")
   receivedDirectMessages DirectMessage[] @relation("DMRecipient")
+  duoInvitesSent         DuoInvite[]     @relation("DuoInviteFrom")
+  duoInvitesReceived     DuoInvite[]     @relation("DuoInviteTo")
+}
+
+/// Invitation à jouer en binôme : le joueur invité doit l'accepter avant que le binôme existe.
+model DuoInvite {
+  id          String          @id @default(uuid())
+  from        User            @relation("DuoInviteFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  fromId      String
+  to          User            @relation("DuoInviteTo", fields: [toId], references: [id], onDelete: Cascade)
+  toId        String
+  status      DuoInviteStatus @default(PENDING)
+  createdAt   DateTime        @default(now())
+  respondedAt DateTime?
+
+  @@index([toId, status])
+  @@index([fromId, status])
 }
 
 model DirectMessage {

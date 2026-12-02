@@ -72,6 +72,18 @@ export type DirectMessage = {
   createdAt: string;
 };
 
+export type DuoInvitePlayer = Pick<User, 'id' | 'name' | 'level' | 'region'>;
+
+/** Invitation à jouer en binôme : elle n'a d'effet que si l'invité l'accepte. */
+export type DuoInvite = {
+  id: string;
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+  createdAt: string;
+  respondedAt: string | null;
+  from: DuoInvitePlayer;
+  to: DuoInvitePlayer;
+};
+
 export type Conversation = {
   userId: string;
   name: string;
@@ -153,8 +165,20 @@ export const api = {
 
   findMatch: (token: string) => request<{ groups: MatchGroup[] }>('/matching/find', { method: 'POST', token }),
 
-  findDuoMatch: (token: string, partnerId: string) =>
-    request<{ groups: MatchGroup[] }>('/matching/find-duo', { method: 'POST', token, body: { partnerId } }),
+  sendDuoInvite: (token: string, partnerId: string) =>
+    request<{ invite: DuoInvite }>('/matching/duo-invites', { method: 'POST', token, body: { partnerId } }),
+
+  getDuoInvites: (token: string) =>
+    request<{ received: DuoInvite[]; sent: DuoInvite[] }>('/matching/duo-invites', { token }),
+
+  acceptDuoInvite: (token: string, id: string) =>
+    request<{ groups: MatchGroup[] }>(`/matching/duo-invites/${id}/accept`, { method: 'POST', token }),
+
+  declineDuoInvite: (token: string, id: string) =>
+    request<{ ok: true }>(`/matching/duo-invites/${id}/decline`, { method: 'POST', token }),
+
+  cancelDuoInvite: (token: string, id: string) =>
+    request<{ ok: true }>(`/matching/duo-invites/${id}/cancel`, { method: 'POST', token }),
 
   searchPlayers: (token: string, query: string) =>
     request<{ players: Pick<User, 'id' | 'name' | 'level' | 'region'>[] }>(
