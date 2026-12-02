@@ -235,11 +235,42 @@ export function MiniLevelCard() {
  * Terrain de padel en 3D (transformations CSS) : sol bleu, lignes blanches, filet,
  * vitre de fond et grillages latéraux. Proportions réelles : 10 m x 20 m.
  */
-export function PadelCourt3D({ width, height }: { width: number; height: number }) {
-  // Largeur limitée pour que les 20 m de longueur tiennent dans le cadre une fois inclinés.
-  const cw = Math.min(width * 0.8, (height * 0.86) / (2 * Math.sin((52 * Math.PI) / 180)));
+const COURT_TILT = 52;
+
+/** Dimensions du terrain 3D et projection à l'écran (même maths que la transformation CSS). */
+export function courtGeometry(width: number, height: number) {
+  const th = (COURT_TILT * Math.PI) / 180;
+  const cw = Math.min(width * 0.8, (height * 0.86) / (2 * Math.sin(th)));
   const cl = cw * 2;
-  const wall = cw * 0.3; // ~3 m de vitre
+  const wall = cw * 0.3;
+  const d = cw * 3.2;
+  const cx = width / 2;
+  const cy = height * 0.5 + height * 0.03;
+  const proj = (X: number, Y: number, Z: number) => {
+    const zp = Y * Math.sin(th) + Z * Math.cos(th);
+    const yp = Y * Math.cos(th) - Z * Math.sin(th);
+    const k = d / (d - zp);
+    return { x: cx + X * k, y: cy + yp * k };
+  };
+  // Sommet de la vitre latérale au fond et devant, et ligne de fond devant (sol).
+  const farTop = proj(-cw / 2, -cl / 2, wall);
+  const nearTop = proj(-cw / 2, cl / 2, wall);
+  const nearFloor = proj(-cw / 2, cl / 2, 0);
+  const hw1 = cx - farTop.x;
+  const hw2 = cx - nearTop.x;
+  return {
+    cw, cl, wall, d, cx, cy,
+    /** zone de jeu des cartes : entre les vitres latérales, du haut de la vitre de fond à la ligne de fond devant */
+    yMin: farTop.y,
+    yMax: nearFloor.y,
+    y1: farTop.y,
+    hw1,
+    slope: (hw2 - hw1) / (nearTop.y - farTop.y),
+  };
+}
+
+export function PadelCourt3D({ width, height }: { width: number; height: number }) {
+  const { cw, cl, wall } = courtGeometry(width, height);
   const net = cw * 0.1; // ~0,9 m
   const line = Math.max(2, cw * 0.012);
   const white = 'rgba(255,255,255,0.95)';
@@ -323,20 +354,19 @@ export function PadelCourt3D({ width, height }: { width: number; height: number 
 }
 
 /**
- * Carte qui rebondit comme une balle de padel : vitesse constante, rebond parfait sur chaque vitre
- * (gauche, droite, fond, devant), léger écrasement à l'impact et inclinaison selon la direction.
+ * Carte qui rebondit comme une balle de padel à l'intérieur du terrain : vitesse constante,
+ * rebond sur les vitres latérales (inclinées par la perspective), sur la vitre de fond et devant.
+ * Écrasement léger à l'impact et inclinaison selon la direction.
  */
 export function Bouncy({
   children,
-  boundsW,
-  boundsH,
+  geom,
   width,
   start,
   velocity,
 }: {
   children: ReactNode;
-  boundsW: number;
-  boundsH: number;
+  geom: ReturnType<typeof courtGeometry>;
   width: number;
   /** Position de départ (0..1) dans la zone de jeu. */
   start: { x: number; y: number };
@@ -349,34 +379,53 @@ export function Bouncy({
   const sx = useRef(new Animated.Value(1)).current;
   const sy = useRef(new Animated.Value(1)).current;
   const height = useRef(130);
-  const bounds = useRef({ w: boundsW, h: boundsH, cw: width });
-  bounds.current = { w: boundsW, h: boundsH, cw: width };
+  const live = useRef({ geom, width });
+  live.current = { geom, width };
 
   useEffect(() => {
+    const PAD = 8;
     const s = { x: 0, y: 0, vx: velocity.x, vy: velocity.y, ix: 0, iy: 0, r: 0, init: false };
     let last = 0;
     let raf = 0;
     const frame = (now: number) => {
-      const b = bounds.current;
-      const maxX = Math.max(0, b.w - b.cw);
-      const maxY = Math.max(0, b.h - height.current);
+      const { geom: g, width: cw } = live.current;
+      const hw = (y: number) => g.hw1 + (y - g.y1) * g.slope;
+      const lo = (y: number) => g.cx - hw(y) + PAD;
+      const hi = (y: number) => g.cx + hw(y) - PAD - cw;
+      const maxY = Math.max(g.yMin, g.yMax - height.current);
       if (!s.init) {
-        s.x = start.x * maxX;
-        s.y = start.y * maxY;
+        s.y = g.yMin + start.y * (maxY - g.yMin);
+        s.x = lo(s.y) + start.x * Math.max(0, hi(s.y) - lo(s.y));
         s.init = true;
       }
       const dt = last ? Math.min(0.04, (now - last) / 1000) : 0;
       last = now;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      if (s.x < 0) { s.x = 0; s.vx = Math.abs(s.vx); s.ix = 1; }
-      else if (s.x > maxX) { s.x = maxX; s.vx = -Math.abs(s.vx); s.ix = 1; }
-      if (s.y < 0) { s.y = 0; s.vy = Math.abs(s.vy); s.iy = 1; }
+      // vitre de fond (haut) et ligne de fond devant (bas)
+      if (s.y < g.yMin) { s.y = g.yMin; s.vy = Math.abs(s.vy); s.iy = 1; }
       else if (s.y > maxY) { s.y = maxY; s.vy = -Math.abs(s.vy); s.iy = 1; }
-      // l'impact s'estompe vite
+      // vitres latérales : murs inclinés, on réfléchit la vitesse sur leur normale
+      const L = lo(s.y);
+      const R = hi(s.y);
+      if (R <= L) {
+        s.x = (L + R) / 2;
+      } else if (s.x < L) {
+        s.x = L;
+        const n = Math.hypot(1, g.slope);
+        const nx = 1 / n, ny = g.slope / n;
+        const dot = s.vx * nx + s.vy * ny;
+        if (dot < 0) { s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny; s.ix = 1; }
+      } else if (s.x > R) {
+        s.x = R;
+        const n = Math.hypot(1, g.slope);
+        const nx = -1 / n, ny = g.slope / n;
+        const dot = s.vx * nx + s.vy * ny;
+        if (dot < 0) { s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny; s.ix = 1; }
+      }
       s.ix = Math.max(0, s.ix - dt * 5);
       s.iy = Math.max(0, s.iy - dt * 5);
-      const target = (s.vx > 0 ? 1 : -1) * 5 + (s.vy > 0 ? 1 : -1) * 1.5;
+      const target = (s.vx > 0 ? 1 : -1) * 4 + (s.vy > 0 ? 1 : -1) * 1.5;
       s.r += (target - s.r) * Math.min(1, dt * 6);
       tx.setValue(s.x);
       ty.setValue(s.y);
@@ -418,9 +467,10 @@ export function Bouncy({
 export function HeroVisual({ wide }: { wide: boolean }) {
   const h = wide ? 580 : 540;
   const [w, setW] = useState(wide ? 560 : 340);
-  const g = wide ? 225 : 200;
-  const c = wide ? 235 : 200;
-  const l = wide ? 250 : 215;
+  const g = wide ? 200 : 185;
+  const c = wide ? 205 : 190;
+  const l = wide ? 215 : 195;
+  const geom = courtGeometry(w, h);
   return (
     <View style={[styles.hero, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <LinearGradient
@@ -436,13 +486,13 @@ export function HeroVisual({ wide }: { wide: boolean }) {
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }}
       />
 
-      <Bouncy boundsW={w} boundsH={h} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 150, y: 115 }}>
+      <Bouncy geom={geom} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 150, y: 115 }}>
         <MiniGroupCard />
       </Bouncy>
-      <Bouncy boundsW={w} boundsH={h} width={c} start={{ x: 0.9, y: 0.5 }} velocity={{ x: -135, y: 165 }}>
+      <Bouncy geom={geom} width={c} start={{ x: 0.9, y: 0.5 }} velocity={{ x: -135, y: 165 }}>
         <MiniChatCard />
       </Bouncy>
-      <Bouncy boundsW={w} boundsH={h} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 170, y: -105 }}>
+      <Bouncy geom={geom} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 170, y: -105 }}>
         <MiniLevelCard />
       </Bouncy>
     </View>
