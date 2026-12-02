@@ -9,6 +9,7 @@ import { COURT_FIT, HeroCards, PadelCourt3D, courtGeometry, type CourtPose } fro
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts } from '@/constants/theme';
+import { createWheelGesture } from '@/lib/wheel-gesture';
 import { useTheme } from '@/hooks/use-theme';
 
 const STEPS = [
@@ -100,14 +101,11 @@ export default function Landing() {
   useFocusEffect(
     useCallback(() => {
     if (Platform.OS !== 'web') return;
-    let lastWheel = 0;
+    const gesture = createWheelGesture();
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const now = Date.now();
-      const fresh = now - lastWheel > 140;
-      lastWheel = now;
-      if (!fresh || Math.abs(e.deltaY) < 8) return;
-      goRef.current(indexRef.current + (e.deltaY > 0 ? 1 : -1));
+      const step = gesture(e, Date.now(), window.innerHeight);
+      if (step !== 0) goRef.current(indexRef.current + step);
     };
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
