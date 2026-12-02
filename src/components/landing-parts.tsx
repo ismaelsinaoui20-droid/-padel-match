@@ -486,13 +486,13 @@ export function HeroVisual({ wide }: { wide: boolean }) {
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }}
       />
 
-      <Bouncy geom={geom} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 150, y: 115 }}>
+      <Bouncy geom={geom} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 100, y: 75 }}>
         <MiniGroupCard />
       </Bouncy>
-      <Bouncy geom={geom} width={c} start={{ x: 0.9, y: 0.5 }} velocity={{ x: -135, y: 165 }}>
+      <Bouncy geom={geom} width={c} start={{ x: 0.9, y: 0.5 }} velocity={{ x: -90, y: 110 }}>
         <MiniChatCard />
       </Bouncy>
-      <Bouncy geom={geom} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 170, y: -105 }}>
+      <Bouncy geom={geom} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 110, y: -70 }}>
         <MiniLevelCard />
       </Bouncy>
     </View>
