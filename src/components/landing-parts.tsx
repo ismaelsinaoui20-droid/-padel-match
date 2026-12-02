@@ -322,14 +322,105 @@ export function PadelCourt3D({ width, height }: { width: number; height: number 
   );
 }
 
-/** Visuel du hero : terrain de padel 3D en fond, cartes qui font des allers-retours d'un côté à l'autre. */
+/**
+ * Carte qui rebondit comme une balle de padel : vitesse constante, rebond parfait sur chaque vitre
+ * (gauche, droite, fond, devant), léger écrasement à l'impact et inclinaison selon la direction.
+ */
+export function Bouncy({
+  children,
+  boundsW,
+  boundsH,
+  width,
+  start,
+  velocity,
+}: {
+  children: ReactNode;
+  boundsW: number;
+  boundsH: number;
+  width: number;
+  /** Position de départ (0..1) dans la zone de jeu. */
+  start: { x: number; y: number };
+  /** Vitesse de départ en px/s. */
+  velocity: { x: number; y: number };
+}) {
+  const tx = useRef(new Animated.Value(0)).current;
+  const ty = useRef(new Animated.Value(0)).current;
+  const rot = useRef(new Animated.Value(0)).current;
+  const sx = useRef(new Animated.Value(1)).current;
+  const sy = useRef(new Animated.Value(1)).current;
+  const height = useRef(130);
+  const bounds = useRef({ w: boundsW, h: boundsH, cw: width });
+  bounds.current = { w: boundsW, h: boundsH, cw: width };
+
+  useEffect(() => {
+    const s = { x: 0, y: 0, vx: velocity.x, vy: velocity.y, ix: 0, iy: 0, r: 0, init: false };
+    let last = 0;
+    let raf = 0;
+    const frame = (now: number) => {
+      const b = bounds.current;
+      const maxX = Math.max(0, b.w - b.cw);
+      const maxY = Math.max(0, b.h - height.current);
+      if (!s.init) {
+        s.x = start.x * maxX;
+        s.y = start.y * maxY;
+        s.init = true;
+      }
+      const dt = last ? Math.min(0.04, (now - last) / 1000) : 0;
+      last = now;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (s.x < 0) { s.x = 0; s.vx = Math.abs(s.vx); s.ix = 1; }
+      else if (s.x > maxX) { s.x = maxX; s.vx = -Math.abs(s.vx); s.ix = 1; }
+      if (s.y < 0) { s.y = 0; s.vy = Math.abs(s.vy); s.iy = 1; }
+      else if (s.y > maxY) { s.y = maxY; s.vy = -Math.abs(s.vy); s.iy = 1; }
+      // l'impact s'estompe vite
+      s.ix = Math.max(0, s.ix - dt * 5);
+      s.iy = Math.max(0, s.iy - dt * 5);
+      const target = (s.vx > 0 ? 1 : -1) * 5 + (s.vy > 0 ? 1 : -1) * 1.5;
+      s.r += (target - s.r) * Math.min(1, dt * 6);
+      tx.setValue(s.x);
+      ty.setValue(s.y);
+      rot.setValue(s.r);
+      sx.setValue(1 - 0.12 * s.ix + 0.07 * s.iy);
+      sy.setValue(1 - 0.12 * s.iy + 0.07 * s.ix);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <Animated.View
+      onLayout={(e) => { height.current = e.nativeEvent.layout.height; }}
+      style={[
+        styles.floating,
+        {
+          top: 0,
+          left: 0,
+          width,
+          transform: [
+            { translateX: tx },
+            { translateY: ty },
+            { rotate: rot.interpolate({ inputRange: [-20, 20], outputRange: ['-20deg', '20deg'] }) },
+            { scaleX: sx },
+            { scaleY: sy },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Visuel du hero : terrain de padel 3D en fond, cartes qui rebondissent sur les vitres comme des balles. */
 export function HeroVisual({ wide }: { wide: boolean }) {
   const h = wide ? 580 : 540;
   const [w, setW] = useState(wide ? 560 : 340);
   const g = wide ? 225 : 200;
   const c = wide ? 235 : 200;
   const l = wide ? 250 : 215;
-  const m = 14;
   return (
     <View style={[styles.hero, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <LinearGradient
@@ -345,15 +436,15 @@ export function HeroVisual({ wide }: { wide: boolean }) {
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }}
       />
 
-      <Floating rotate="-4deg" amplitude={14} travel={Math.max(0, w - g - 2 * m)} speed={5200} style={{ top: wide ? 22 : 18, left: m, width: g }}>
+      <Bouncy boundsW={w} boundsH={h} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 150, y: 115 }}>
         <MiniGroupCard />
-      </Floating>
-      <Floating rotate="3deg" delay={500} amplitude={14} reverse travel={Math.max(0, w - c - 2 * m)} speed={6200} style={{ top: wide ? 235 : 215, left: m, width: c }}>
+      </Bouncy>
+      <Bouncy boundsW={w} boundsH={h} width={c} start={{ x: 0.9, y: 0.5 }} velocity={{ x: -135, y: 165 }}>
         <MiniChatCard />
-      </Floating>
-      <Floating rotate="-2deg" delay={900} amplitude={12} travel={Math.max(0, w - l - 2 * m)} speed={5700} style={{ bottom: wide ? 22 : 18, left: m, width: l }}>
+      </Bouncy>
+      <Bouncy boundsW={w} boundsH={h} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 170, y: -105 }}>
         <MiniLevelCard />
-      </Floating>
+      </Bouncy>
     </View>
   );
 }
