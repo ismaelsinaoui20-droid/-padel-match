@@ -238,9 +238,9 @@ export function MiniLevelCard() {
 const COURT_TILT = 52;
 
 /** Dimensions du terrain 3D et projection à l'écran (même maths que la transformation CSS). */
-export function courtGeometry(width: number, height: number) {
+export function courtGeometry(width: number, height: number, fit = 0.86) {
   const th = (COURT_TILT * Math.PI) / 180;
-  const cw = Math.min(width * 0.8, (height * 0.86) / (2 * Math.sin(th)));
+  const cw = Math.min(width * 0.8, (height * fit) / (2 * Math.sin(th)));
   const cl = cw * 2;
   const wall = cw * 0.3;
   const d = cw * 3.2;
@@ -262,15 +262,15 @@ export function courtGeometry(width: number, height: number) {
     cw, cl, wall, d, cx, cy,
     /** zone de jeu des cartes : entre les vitres latérales, du haut de la vitre de fond à la ligne de fond devant */
     yMin: farTop.y,
-    yMax: nearFloor.y,
+    yMax: Math.min(nearFloor.y, height - 12),
     y1: farTop.y,
     hw1,
     slope: (hw2 - hw1) / (nearTop.y - farTop.y),
   };
 }
 
-export function PadelCourt3D({ width, height }: { width: number; height: number }) {
-  const { cw, cl, wall } = courtGeometry(width, height);
+export function PadelCourt3D({ width, height, fit }: { width: number; height: number; fit?: number }) {
+  const { cw, cl, wall } = courtGeometry(width, height, fit);
   const net = cw * 0.1; // ~0,9 m
   const line = Math.max(2, cw * 0.012);
   const white = 'rgba(255,255,255,0.95)';
@@ -463,38 +463,32 @@ export function Bouncy({
   );
 }
 
-/** Visuel du hero : terrain de padel 3D en fond, cartes qui rebondissent sur les vitres comme des balles. */
-export function HeroVisual({ wide }: { wide: boolean }) {
-  const h = wide ? 580 : 540;
-  const [w, setW] = useState(wide ? 560 : 340);
-  const g = wide ? 200 : 185;
-  const c = wide ? 205 : 190;
-  const l = wide ? 215 : 195;
-  const geom = courtGeometry(w, h);
-  return (
-    <View style={[styles.hero, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <LinearGradient
-        colors={['#142C57', '#1B3A73', '#0E1D3C']}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={styles.sun} />
-      <PadelCourt3D width={w} height={h} />
-      <LinearGradient
-        colors={['rgba(8,19,41,0)', 'rgba(8,19,41,0.55)']}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }}
-      />
+const COURT_FIT = 0.92;
 
+/**
+ * Scène du hero : terrain de padel 3D, avec 3 cartes qui rebondissent sur les vitres comme des balles.
+ * Sans cadre : elle se fond dans le fond plein écran du hero.
+ */
+export function HeroVisual({ width, height, compact }: { width: number; height: number; compact: boolean }) {
+  const geom = courtGeometry(width, height, COURT_FIT);
+  const g = compact ? 175 : 215;
+  const c = compact ? 180 : 220;
+  const l = compact ? 185 : 230;
+  return (
+    <View pointerEvents="none" style={{ width, height }}>
+      <PadelCourt3D width={width} height={height} fit={COURT_FIT} />
       <Bouncy geom={geom} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 100, y: 75 }}>
         <MiniGroupCard />
       </Bouncy>
       <Bouncy geom={geom} width={c} start={{ x: 0.9, y: 0.5 }} velocity={{ x: -90, y: 110 }}>
         <MiniChatCard />
       </Bouncy>
-      <Bouncy geom={geom} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 110, y: -70 }}>
-        <MiniLevelCard />
-      </Bouncy>
+      {/* Sur téléphone, le terrain est étroit : deux cartes suffisent pour ne pas s'entasser. */}
+      {!compact && (
+        <Bouncy geom={geom} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 110, y: -70 }}>
+          <MiniLevelCard />
+        </Bouncy>
+      )}
     </View>
   );
 }

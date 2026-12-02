@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeroVisual, Reveal } from '@/components/landing-parts';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Glass } from '@/constants/theme';
+import { Fonts, Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const STEPS = [
@@ -21,7 +21,7 @@ const LEVELS = ['P25', 'P50', 'P100', 'P250', 'P500', 'P1000'];
 
 export default function Landing() {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const wide = width >= 960;
   const scroller = useRef<ScrollView>(null);
   const anchors = useRef<Record<string, number>>({});
@@ -32,91 +32,122 @@ export default function Landing() {
   const goTo = (key: string) => scroller.current?.scrollTo({ y: Math.max(0, (anchors.current[key] ?? 0) - 90), animated: true });
 
   const pad = wide ? 48 : 20;
+  const heroH = wide ? Math.min(840, Math.max(680, height - 10)) : 1060;
+  const stageW = wide ? Math.round(width * 0.64) : width;
+  const stageH = wide ? heroH : 520;
   const goRegister = () => router.push('/register');
   const goLogin = () => router.push('/login');
+
+  const mono = { fontFamily: Fonts.mono, textTransform: 'uppercase' as const, letterSpacing: 1.6 };
+  const h1Size = wide ? 88 : 46;
+  const h1Line = wide ? 86 : 46;
+  const h1Space = wide ? -3.5 : -2;
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
-        <SafeAreaView style={[styles.page, { paddingHorizontal: pad }]}>
-          {/* ───── NAV ───── */}
-          <Reveal>
-            <View style={styles.nav}>
-              <View style={styles.brand}>
-                <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="cover" />
-                {/* Sur téléphone, le nom ne tient pas à côté des deux boutons : le logo suffit. */}
-                {width >= 440 && <ThemedText style={styles.brandText}>Padel Match</ThemedText>}
-              </View>
-              {wide && (
-                <View style={styles.navLinks}>
-                  <Pressable onPress={() => goTo('how')}>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Comment ça marche
-                    </ThemedText>
-                  </Pressable>
-                  <Pressable onPress={() => goTo('features')}>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Fonctionnalités
-                    </ThemedText>
-                  </Pressable>
-                  <Pressable onPress={() => goTo('levels')}>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Niveaux
-                    </ThemedText>
-                  </Pressable>
-                </View>
-              )}
-              <View style={styles.navActions}>
-                <Pressable onPress={goLogin} style={styles.navGhost}>
-                  <ThemedText type="smallBold">Connexion</ThemedText>
-                </Pressable>
-                <Pressable onPress={goRegister} style={[styles.navCta, { backgroundColor: theme.primary }]}>
-                  <ThemedText type="smallBold" style={{ color: theme.textOnPrimary }}>
-                    S’inscrire
-                  </ThemedText>
-                </Pressable>
-              </View>
-            </View>
-          </Reveal>
+        {/* ───── HERO PLEIN ÉCRAN ───── */}
+        <View style={{ width: '100%', height: heroH, overflow: 'hidden', backgroundColor: theme.background }}>
+          <LinearGradient
+            colors={['#060E22', '#0E2149', '#1B3A73']}
+            start={{ x: 0.2, y: 0 }}
+            end={{ x: 0.8, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          {/* lueur chaude derrière le terrain, comme un coucher de soleil */}
+          <View style={[styles.glow, wide ? { right: -120, bottom: -160 } : { left: -60, bottom: -140 }]} />
+          <View style={[styles.glowCore, wide ? { right: 60, bottom: -60 } : { left: 60, bottom: -40 }]} />
+          <View style={[styles.stage, wide ? { right: 0, top: 0 } : { left: 0, bottom: 0 }]}>
+            <HeroVisual width={stageW} height={stageH} compact={!wide} />
+          </View>
+          {/* voile sombre pour garder le texte lisible */}
+          <LinearGradient
+            colors={['rgba(6,14,34,0.94)', 'rgba(6,14,34,0.7)', 'rgba(6,14,34,0)']}
+            locations={wide ? [0, 0.4, 0.62] : [0, 0.5, 0.7]}
+            start={{ x: 0, y: 0 }}
+            end={wide ? { x: 1, y: 0 } : { x: 0, y: 1 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          <LinearGradient
+            colors={['rgba(8,19,41,0)', theme.background]}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 140 }}
+            pointerEvents="none"
+          />
 
-          {/* ───── HERO ───── */}
-          <View style={[styles.heroRow, wide && { flexDirection: 'row', alignItems: 'center', gap: 56 }]}>
-            <View style={[styles.heroCopy, wide && { flex: 1.05 }]}>
-              <Reveal delay={80}>
-                <View style={styles.eyebrowRow}>
-                  <View style={[styles.dot, { backgroundColor: theme.primary }]} />
-                  <ThemedText type="eyebrow" themeColor="textSecondary">
-                    Matchmaking de padel · Tunisie
-                  </ThemedText>
+          <SafeAreaView edges={['top']} style={[styles.heroContent, { paddingHorizontal: pad }]}>
+            {/* ───── NAV ───── */}
+            <Reveal>
+              <View style={styles.nav}>
+                <View style={styles.brand}>
+                  <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="cover" />
+                  {/* Sur téléphone, le nom ne tient pas à côté des deux boutons : le logo suffit. */}
+                  {width >= 440 && <ThemedText style={[styles.brandText, mono, { fontSize: 13 }]}>Padel Match</ThemedText>}
                 </View>
-              </Reveal>
-              <Reveal delay={160}>
-                <ThemedText type="title" style={[styles.h1, { fontSize: wide ? 84 : 50, lineHeight: wide ? 82 : 49 }]}>
-                  Trouve tes partenaires de{' '}
-                  <ThemedText type="serif" style={{ color: theme.primary, fontSize: wide ? 96 : 57, lineHeight: wide ? 82 : 49 }}>
-                    padel
-                  </ThemedText>
-                  , sans galérer.
+                {wide && (
+                  <View style={styles.navLinks}>
+                    {[
+                      ['how', 'Comment ça marche'],
+                      ['features', 'Fonctionnalités'],
+                      ['levels', 'Niveaux'],
+                    ].map(([k, label]) => (
+                      <Pressable key={k} onPress={() => goTo(k)}>
+                        <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>
+                          {label}
+                        </ThemedText>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+                <View style={styles.navActions}>
+                  <Pressable onPress={goLogin} style={styles.navGhost}>
+                    <ThemedText style={[mono, { fontSize: 12 }]}>Connexion</ThemedText>
+                  </Pressable>
+                  <Pressable onPress={goRegister} style={styles.navCta}>
+                    <ThemedText style={[mono, { fontSize: 12 }]}>S’inscrire</ThemedText>
+                  </Pressable>
+                </View>
+              </View>
+            </Reveal>
+
+            {/* ───── TEXTE DU HERO ───── */}
+            <View style={[styles.heroCopy, wide ? { flex: 1, justifyContent: 'center', maxWidth: 700, paddingBottom: 40 } : { marginTop: 48 }]}>
+              <Reveal delay={80}>
+                <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>
+                  01 / Matchmaking de padel · Tunisie
                 </ThemedText>
               </Reveal>
-              <Reveal delay={260}>
-                <ThemedText themeColor="textSecondary" style={[styles.lead, { fontSize: wide ? 19 : 17, lineHeight: wide ? 29 : 26 }]}>
+              <Reveal delay={160}>
+                <ThemedText style={[styles.h1, { fontSize: h1Size, lineHeight: h1Line, letterSpacing: h1Space }]}>
+                  Trouve tes partenaires de{' '}
+                  <ThemedText style={{ color: theme.primary, fontSize: h1Size, lineHeight: h1Line, fontWeight: '300', letterSpacing: h1Space }}>
+                    padel.
+                  </ThemedText>
+                </ThemedText>
+              </Reveal>
+              <Reveal delay={240}>
+                <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>
+                  Où le match commence.
+                </ThemedText>
+              </Reveal>
+              <Reveal delay={300}>
+                <ThemedText themeColor="textSecondary" style={[styles.lead, { fontSize: wide ? 17 : 16, lineHeight: wide ? 27 : 24 }]}>
                   Dis-nous ton niveau et tes dates. On forme des groupes de 4 joueurs de ton niveau et on ouvre le chat :
                   il ne reste qu’à réserver le terrain.
                 </ThemedText>
               </Reveal>
-              <Reveal delay={360}>
+              <Reveal delay={380}>
                 <View style={[styles.ctaRow, !wide && { flexDirection: 'column', alignItems: 'stretch' }]}>
                   <PrimaryButton label="Commencer gratuitement" arrow onPress={goRegister} />
                   <PrimaryButton label="J’ai déjà un compte" variant="outline" onPress={goLogin} />
                 </View>
               </Reveal>
-              <Reveal delay={440}>
+              <Reveal delay={460}>
                 <View style={styles.proof}>
                   {['Groupes de 4', 'Chat intégré', 'Niveaux P25 → P1000'].map((t) => (
                     <View key={t} style={styles.proofItem}>
-                      <ThemedText style={{ color: theme.primary, fontSize: 14 }}>✓</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">
+                      <ThemedText style={{ color: theme.primary, fontSize: 13 }}>✓</ThemedText>
+                      <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 11 }]}>
                         {t}
                       </ThemedText>
                     </View>
@@ -124,19 +155,17 @@ export default function Landing() {
                 </View>
               </Reveal>
             </View>
+          </SafeAreaView>
+        </View>
 
-            <Reveal delay={300} style={wide ? { flex: 1, minWidth: 0 } : { marginTop: 36 }}>
-              <HeroVisual wide={wide} />
-            </Reveal>
-          </View>
-
+        <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.page, { paddingHorizontal: pad }]}>
           {/* ───── COMMENT ÇA MARCHE ───── */}
           <View onLayout={mark('how')} style={styles.section}>
             <ThemedText type="eyebrow" themeColor="textSecondary">
-              Comment ça marche
+              02 / Comment ça marche
             </ThemedText>
             <ThemedText type="subtitle" style={[styles.h2, { fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38 }]}>
-              Trois étapes, <ThemedText type="serif" style={{ color: theme.primary, fontSize: wide ? 58 : 40 }}>zéro prise de tête</ThemedText>
+              Trois étapes, <ThemedText style={{ color: theme.primary, fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38, fontWeight: '300', letterSpacing: -2 }}>zéro prise de tête</ThemedText>
             </ThemedText>
             <View style={[styles.grid, wide && { flexDirection: 'row' }]}>
               {STEPS.map((s) => (
@@ -156,10 +185,10 @@ export default function Landing() {
           {/* ───── BENTO ───── */}
           <View onLayout={mark('features')} style={styles.section}>
             <ThemedText type="eyebrow" themeColor="textSecondary">
-              Fonctionnalités
+              03 / Fonctionnalités
             </ThemedText>
             <ThemedText type="subtitle" style={[styles.h2, { fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38 }]}>
-              Tout pour jouer, <ThemedText type="serif" style={{ color: theme.primary, fontSize: wide ? 58 : 40 }}>rien de superflu</ThemedText>
+              Tout pour jouer, <ThemedText style={{ color: theme.primary, fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38, fontWeight: '300', letterSpacing: -2 }}>rien de superflu</ThemedText>
             </ThemedText>
 
             <View style={[styles.bento, wide && { flexDirection: 'row' }]}>
@@ -214,10 +243,10 @@ export default function Landing() {
           {/* ───── NIVEAUX ───── */}
           <View onLayout={mark('levels')} style={styles.section}>
             <ThemedText type="eyebrow" themeColor="textSecondary">
-              Niveaux
+              04 / Niveaux
             </ThemedText>
             <ThemedText type="subtitle" style={[styles.h2, { fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38 }]}>
-              Un questionnaire, <ThemedText type="serif" style={{ color: theme.primary, fontSize: wide ? 58 : 40 }}>ton vrai niveau</ThemedText>
+              Un questionnaire, <ThemedText style={{ color: theme.primary, fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38, fontWeight: '300', letterSpacing: -2 }}>ton vrai niveau</ThemedText>
             </ThemedText>
             <ThemedText themeColor="textSecondary" style={[styles.lead, { marginTop: 8 }]}>
               Quelques questions sur ton service, ton filet, ta bandeja… et on place ton niveau, du débutant au
@@ -254,7 +283,7 @@ export default function Landing() {
                 style={{ color: theme.textOnPrimary, fontSize: wide ? 68 : 42, lineHeight: wide ? 68 : 42, textAlign: 'center' }}
               >
                 Ton prochain match{' '}
-                <ThemedText type="serif" style={{ color: theme.textOnPrimary, fontSize: wide ? 76 : 48 }}>
+                <ThemedText style={{ color: theme.textOnPrimary, fontSize: wide ? 68 : 42, lineHeight: wide ? 68 : 42, fontWeight: '300', letterSpacing: -2 }}>
                   t’attend.
                 </ThemedText>
               </ThemedText>
@@ -291,20 +320,17 @@ export default function Landing() {
 }
 
 const styles = StyleSheet.create({
-  page: { width: '100%', maxWidth: 1240, paddingBottom: 24 },
+  page: { width: '100%', maxWidth: 1240, paddingBottom: 24, marginTop: -30 },
+  heroContent: { width: '100%', maxWidth: 1240, height: '100%', alignSelf: 'center' },
+  stage: { position: 'absolute' },
+  glow: { position: 'absolute', width: 620, height: 620, borderRadius: 310, backgroundColor: 'rgba(255,138,61,0.06)' },
+  glowCore: { position: 'absolute', width: 340, height: 340, borderRadius: 170, backgroundColor: 'rgba(255,138,61,0.07)' },
   nav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 14,
     paddingVertical: 10,
-    paddingLeft: 16,
-    paddingRight: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: Glass.line,
-    backgroundColor: 'rgba(17,33,63,0.6)',
-    ...Platform.select({ web: { backdropFilter: 'blur(16px)' } as object, default: {} }),
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 32, height: 32, borderRadius: 9 },
@@ -312,18 +338,17 @@ const styles = StyleSheet.create({
   navLinks: { flexDirection: 'row', gap: 32 },
   navActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   navGhost: { paddingVertical: 10, paddingHorizontal: 14 },
-  navCta: { paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999 },
-  heroRow: { marginTop: 56 },
+  navCta: { paddingVertical: 9, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
   heroCopy: { gap: 22 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  h1: { letterSpacing: -3 },
+  h1: { fontWeight: '300', textTransform: 'uppercase' },
   lead: { maxWidth: 560 },
   ctaRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', marginTop: 4 },
   proof: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 6 },
   proofItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   section: { marginTop: 110, gap: 14 },
-  h2: { letterSpacing: -2 },
+  h2: { letterSpacing: -2, fontWeight: '300', textTransform: 'uppercase' },
   grid: { gap: 14, marginTop: 22 },
   stepCard: {
     gap: 10,
