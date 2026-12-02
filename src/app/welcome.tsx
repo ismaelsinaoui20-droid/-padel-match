@@ -137,22 +137,24 @@ export default function Landing() {
 
   // ───── Terrain 3D : une pose de caméra par scène ─────
   const stageW = wide ? Math.round(width * 0.64) : width;
-  const stageH = wide ? height : Math.min(520, Math.round(height * 0.44));
+  // Téléphone : le terrain occupe le bas de l'écran, le texte reste au-dessus, sans jamais se chevaucher.
+  const short = !wide && height < 700; // petit téléphone : on resserre tout
+  const stageH = wide ? height : Math.min(460, Math.round(height * (short ? 0.4 : 0.46)));
   const cw = courtGeometry(stageW, stageH, COURT_FIT).cw;
   const stageCenterX = wide ? width - stageW / 2 : width / 2;
   const toX = (screenX: number) => screenX - stageCenterX; // décalage pour recentrer le terrain à screenX
   const broadcastScale = Math.min(1.2, (width * 0.98) / (2.15 * cw));
   const poses: CourtPose[] = [
     { tx: 0, ty: 0, rx: 52, rz: 0, s: 1 },
-    { tx: toX(wide ? width * 0.3 : width * 0.5), ty: wide ? 10 : -30, rx: 58, rz: -32, s: wide ? 1.05 : 0.9 },
+    { tx: toX(wide ? width * 0.3 : width * 0.5), ty: wide ? 10 : -10, rx: 58, rz: -32, s: wide ? 1.05 : 0.85 },
     { tx: toX(width * 0.5), ty: wide ? -20 : -40, rx: 54, rz: 90, s: broadcastScale },
-    { tx: wide ? 0 : 0, ty: wide ? 30 : 10, rx: 66, rz: 10, s: wide ? 2.2 : 1.7 },
+    { tx: 0, ty: wide ? 30 : 10, rx: 66, rz: 10, s: wide ? 2.2 : 1.1 },
     { tx: toX(width * 0.5), ty: wide ? -10 : -30, rx: 34, rz: 180, s: wide ? 0.85 : 0.75 },
   ];
 
   const mono = { fontFamily: Fonts.mono, textTransform: 'uppercase' as const, letterSpacing: 1.6 };
-  const h1 = wide ? 80 : 44;
-  const h2 = wide ? 70 : 38;
+  const h1 = wide ? 80 : height < 700 ? 34 : 40;
+  const h2 = wide ? 70 : short ? 30 : 38;
   const titleStyle = (size: number) => ({
     fontSize: size,
     lineHeight: size * 0.98,
@@ -198,8 +200,8 @@ export default function Landing() {
 
       {/* ───── 00 · ACCUEIL ───── */}
       <Animated.View style={[styles.layer, layer(0)]} pointerEvents={index === 0 ? 'auto' : 'none'}>
-        {veil([dark, mid, none], { x: 0, y: 0 }, wide ? { x: 1, y: 0 } : { x: 0, y: 1 }, wide ? [0, 0.4, 0.62] : [0, 0.5, 0.72])}
-        <View style={[sceneBox, { justifyContent: wide ? 'center' : 'flex-start', paddingTop: wide ? 110 : 120 }]}>
+        {veil([dark, mid, none], { x: 0, y: 0 }, wide ? { x: 1, y: 0 } : { x: 0, y: 1 }, wide ? [0, 0.4, 0.62] : [0, 0.42, 0.62])}
+        <View style={[sceneBox, { justifyContent: wide ? 'center' : 'flex-start', paddingTop: wide ? 110 : 100 }]}>
           <View style={{ maxWidth: wide ? 780 : undefined, gap: wide ? 22 : 18 }}>
             <Enter active={index === 0} order={0}>
               <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>Padel en Tunisie</ThemedText>
@@ -214,18 +216,23 @@ export default function Landing() {
                 <ThemedText style={[titleStyle(h1), { color: theme.primary }]}>joueur.</ThemedText>
               </Enter>
             </View>
-            <Enter active={index === 0} order={4}>
-              <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>Le padel, ça se joue à quatre.</ThemedText>
-            </Enter>
-            <Enter active={index === 0} order={5}>
-              <ThemedText themeColor="textSecondary" style={{ maxWidth: 540, fontSize: wide ? 17 : 15, lineHeight: wide ? 27 : 23 }}>
-                Tu nous donnes ton niveau et les jours où tu peux jouer. On te met avec trois joueurs de ton niveau, dans ta région, et vous fixez l’heure dans le chat. Il ne reste qu’à réserver le terrain.
-              </ThemedText>
-            </Enter>
+            {/* Sur téléphone, on garde l'essentiel : le titre et les deux boutons. */}
+            {wide && (
+              <Enter active={index === 0} order={4}>
+                <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>Le padel, ça se joue à quatre.</ThemedText>
+              </Enter>
+            )}
+            {wide && (
+              <Enter active={index === 0} order={5}>
+                <ThemedText themeColor="textSecondary" style={{ maxWidth: 540, fontSize: 17, lineHeight: 27 }}>
+                  Tu nous donnes ton niveau et les jours où tu peux jouer. On te met avec trois joueurs de ton niveau, dans ta région, et vous fixez l’heure dans le chat. Il ne reste qu’à réserver le terrain.
+                </ThemedText>
+              </Enter>
+            )}
             <Enter active={index === 0} order={6}>
-              <View style={[styles.ctaRow, !wide && { flexDirection: 'column', alignItems: 'stretch' }]}>
-                <PrimaryButton label="Créer mon compte" arrow onPress={goRegister} />
-                <PrimaryButton label="Me connecter" variant="outline" onPress={goLogin} />
+              <View style={[styles.ctaRow, !wide && { flexWrap: 'nowrap' }]}>
+                <PrimaryButton label={wide ? 'Créer mon compte' : 'S’inscrire'} arrow={wide} onPress={goRegister} style={wide ? undefined : { flex: 1 }} />
+                <PrimaryButton label="Me connecter" variant="outline" onPress={goLogin} style={wide ? undefined : { flex: 1 }} />
               </View>
             </Enter>
           </View>
@@ -235,7 +242,7 @@ export default function Landing() {
       {/* ───── 01 · COMMENT ÇA MARCHE (titre à droite) ───── */}
       <Animated.View style={[styles.layer, layer(1)]} pointerEvents={index === 1 ? 'auto' : 'none'}>
         {veil([none, mid, dark], { x: 0, y: 0 }, wide ? { x: 1, y: 0 } : { x: 0, y: 1 }, wide ? [0.3, 0.55, 1] : [0, 0.45, 1])}
-        <View style={[sceneBox, { justifyContent: 'center', alignItems: wide ? 'flex-end' : 'flex-start' }]}>
+        <View style={[sceneBox, { justifyContent: wide ? 'center' : 'flex-start', alignItems: wide ? 'flex-end' : 'flex-start', paddingTop: wide ? 110 : 100 }]}>
           <View style={{ maxWidth: wide ? 760 : undefined, gap: wide ? 28 : 20, alignItems: wide ? 'flex-end' : 'flex-start' }}>
             <Enter active={index === 1} order={0}>
               <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>Comment ça marche</ThemedText>
@@ -250,7 +257,7 @@ export default function Landing() {
                 <ThemedText style={[titleStyle(h2), { color: theme.primary }, wide && { textAlign: 'right' }]}>concrètement.</ThemedText>
               </Enter>
             </View>
-            <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 14 }}>
+            <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 10 }}>
               {STEPS.map((s, k) => (
                 <Enter key={s.n} active={index === 1} order={4 + k} style={wide ? { width: 220 } : undefined}>
                   <View style={[styles.stepRow, wide && { alignItems: 'flex-end' }]}>
@@ -258,9 +265,11 @@ export default function Landing() {
                     <ThemedText style={{ fontSize: wide ? 22 : 18, lineHeight: wide ? 26 : 22, fontWeight: '400', letterSpacing: -0.6, textAlign: wide ? 'right' : 'left' }}>
                       {s.title}
                     </ThemedText>
-                    <ThemedText themeColor="textSecondary" style={{ fontSize: 14, lineHeight: 21, textAlign: wide ? 'right' : 'left' }}>
-                      {s.text}
-                    </ThemedText>
+                    {wide && (
+                      <ThemedText themeColor="textSecondary" style={{ fontSize: 14, lineHeight: 21, textAlign: 'right' }}>
+                        {s.text}
+                      </ThemedText>
+                    )}
                   </View>
                 </Enter>
               ))}
@@ -272,7 +281,7 @@ export default function Landing() {
       {/* ───── 02 · FONCTIONNALITÉS (titre en bas à gauche) ───── */}
       <Animated.View style={[styles.layer, layer(2)]} pointerEvents={index === 2 ? 'auto' : 'none'}>
         {veil([none, mid, dark], { x: 0, y: 0 }, { x: 0, y: 1 }, [0.15, 0.55, 1])}
-        <View style={[sceneBox, { justifyContent: 'flex-end', gap: wide ? 34 : 18 }]}>
+        <View style={[sceneBox, { justifyContent: wide ? 'flex-end' : 'flex-start', gap: wide ? 34 : 18, paddingTop: wide ? 110 : 100 }]}>
           <View>
             <Enter active={index === 2} order={0}>
               <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12, marginBottom: 14 }]}>Dans l’appli</ThemedText>
@@ -284,10 +293,10 @@ export default function Landing() {
               <ThemedText style={[titleStyle(h2), { color: theme.primary }]}>dans l’appli.</ThemedText>
             </Enter>
           </View>
-          <View style={[styles.featureWrap, wide ? { flexDirection: 'row', gap: 34 } : { gap: 10 }]}>
+          <View style={[styles.featureWrap, wide ? { flexDirection: 'row', gap: 34 } : { gap: short ? 4 : 10 }]}>
             {FEATURES.map((f, k) => (
               <Enter key={f.title} active={index === 2} order={3 + k} style={wide ? { flex: 1 } : undefined}>
-                <View style={[styles.featureCard, wide ? { minHeight: 140 } : { paddingTop: 10, paddingBottom: 2 }]}>
+                <View style={[styles.featureCard, wide ? { minHeight: 140 } : { paddingTop: short ? 7 : 10, paddingBottom: 0 }]}>
                   <View style={{ gap: 6 }}>
                     <ThemedText style={{ fontSize: wide ? 17 : 15, lineHeight: wide ? 21 : 19, fontWeight: '500', letterSpacing: -0.4 }}>{f.title}</ThemedText>
                     {wide && (
@@ -306,7 +315,7 @@ export default function Landing() {
       {/* ───── 03 · NIVEAUX (titre à gauche, gros plan sur le filet) ───── */}
       <Animated.View style={[styles.layer, layer(3)]} pointerEvents={index === 3 ? 'auto' : 'none'}>
         {veil([dark, mid, none], { x: 0, y: 0 }, wide ? { x: 1, y: 0 } : { x: 0, y: 1 }, wide ? [0, 0.42, 0.7] : [0, 0.55, 0.85])}
-        <View style={[sceneBox, { justifyContent: 'center' }]}>
+        <View style={[sceneBox, { justifyContent: wide ? 'center' : 'flex-start', paddingTop: wide ? 110 : 100 }]}>
           <View style={{ maxWidth: wide ? 820 : undefined, gap: wide ? 24 : 18 }}>
             <Enter active={index === 3} order={0}>
               <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>Ton niveau</ThemedText>
@@ -319,11 +328,13 @@ export default function Landing() {
                 <ThemedText style={[titleStyle(h2), { color: theme.primary }]}>sans te mentir.</ThemedText>
               </Enter>
             </View>
-            <Enter active={index === 3} order={3}>
-              <ThemedText themeColor="textSecondary" style={{ maxWidth: 520, fontSize: wide ? 17 : 15, lineHeight: wide ? 27 : 23 }}>
-                Quelques questions sur ton service, ton jeu au filet, la bandeja, la vitre… Réponds honnêtement : c’est ce qui évite les parties à sens unique.
-              </ThemedText>
-            </Enter>
+            {!short && (
+              <Enter active={index === 3} order={3}>
+                <ThemedText themeColor="textSecondary" style={{ maxWidth: 520, fontSize: wide ? 17 : 15, lineHeight: wide ? 27 : 23 }}>
+                  Quelques questions sur ton service, ton jeu au filet, la bandeja, la vitre… Réponds honnêtement : c’est ce qui évite les parties à sens unique.
+                </ThemedText>
+              </Enter>
+            )}
             <View style={styles.levelRow}>
               {LEVELS.map((l, i) => (
                 <Enter key={l} active={index === 3} order={4 + i * 0.6}>
@@ -350,17 +361,17 @@ export default function Landing() {
       {/* ───── 04 · REJOINS-NOUS (centré) ───── */}
       <Animated.View style={[styles.layer, layer(4)]} pointerEvents={index === 4 ? 'auto' : 'none'}>
         <LinearGradient colors={['rgba(6,14,34,0.72)', 'rgba(6,14,34,0.62)', 'rgba(6,14,34,0.85)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
-        <View style={[sceneBox, { justifyContent: 'center', alignItems: 'center' }]}>
+        <View style={[sceneBox, { justifyContent: 'center', alignItems: 'center' }, !wide && { paddingBottom: Math.round(stageH * 0.7) }]}>
           <View style={{ alignItems: 'center', gap: wide ? 26 : 20, maxWidth: 860 }}>
             <Enter active={index === 4} order={0}>
               <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 12 }]}>Alors ?</ThemedText>
             </Enter>
             <View style={{ alignItems: 'center' }}>
               <Enter active={index === 4} order={1}>
-                <ThemedText style={[titleStyle(wide ? 84 : 42), { textAlign: 'center' }]}>On se retrouve</ThemedText>
+                <ThemedText style={[titleStyle(wide ? 84 : width < 380 ? 34 : 42), { textAlign: 'center' }]}>On se retrouve</ThemedText>
               </Enter>
               <Enter active={index === 4} order={2}>
-                <ThemedText style={[titleStyle(wide ? 84 : 42), { textAlign: 'center', color: theme.primary }]}>sur le terrain ?</ThemedText>
+                <ThemedText style={[titleStyle(wide ? 84 : width < 380 ? 34 : 42), { textAlign: 'center', color: theme.primary }]}>sur le terrain ?</ThemedText>
               </Enter>
             </View>
             <Enter active={index === 4} order={3}>
@@ -416,17 +427,17 @@ export default function Landing() {
       </SafeAreaView>
 
       {/* ───── Repères : points de progression + compteur ───── */}
-      <View style={[styles.dots, { right: wide ? 28 : 10 }]} pointerEvents="box-none">
+      <View style={[styles.dots, { right: 28, display: wide ? 'flex' : 'none' }]} pointerEvents="box-none">
         {SCENES.map((name, i) => (
           <Pressable key={name} onPress={() => go(i)} hitSlop={10} style={styles.dotHit}>
             <View style={[styles.dot, { width: i === index ? 34 : 14, backgroundColor: i === index ? theme.primary : 'rgba(255,255,255,0.35)' }]} />
           </Pressable>
         ))}
       </View>
-      <View style={[styles.counter, { left: pad }]} pointerEvents="none">
+      <View style={[styles.counter, { left: pad, display: wide ? 'flex' : 'none' }]} pointerEvents="none">
         <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 11 }]}>{SCENES[index]}</ThemedText>
       </View>
-      {index < N - 1 && (
+      {index < N - 1 && wide && (
         <Pressable onPress={() => go(index + 1)} style={[styles.hint, { right: wide ? 70 : undefined, alignSelf: wide ? undefined : 'center' }]}>
           <ThemedText themeColor="textSecondary" style={[mono, { fontSize: 11 }]}>{Platform.OS === 'web' && wide ? 'Défile' : 'Glisse'} ↓</ThemedText>
         </Pressable>

@@ -495,9 +495,20 @@ export const COURT_FIT = 0.92;
 /** Les cartes qui rebondissent sur les vitres du terrain (même repère que le terrain de la scène d'accueil). */
 export function HeroCards({ width, height, compact }: { width: number; height: number; compact: boolean }) {
   const geom = courtGeometry(width, height, COURT_FIT);
-  const g = compact ? 175 : 215;
-  const c = compact ? 180 : 220;
-  const l = compact ? 185 : 230;
+  const g = compact ? 160 : 215;
+  const c = 220;
+  const l = 230;
+  // Sur téléphone, le terrain est étroit : une seule carte, et aucune si le terrain est trop petit.
+  if (compact) {
+    if (height < 280) return null;
+    return (
+      <View pointerEvents="none" style={{ width, height }}>
+        <Bouncy geom={geom} width={g} start={{ x: 0.5, y: 0.6 }} velocity={{ x: 70, y: 55 }}>
+          <MiniChatCard />
+        </Bouncy>
+      </View>
+    );
+  }
   return (
     <View pointerEvents="none" style={{ width, height }}>
       <Bouncy geom={geom} width={g} start={{ x: 0.1, y: 0.05 }} velocity={{ x: 100, y: 75 }}>
@@ -506,12 +517,9 @@ export function HeroCards({ width, height, compact }: { width: number; height: n
       <Bouncy geom={geom} width={c} start={{ x: 0.9, y: 0.5 }} velocity={{ x: -90, y: 110 }}>
         <MiniChatCard />
       </Bouncy>
-      {/* Sur téléphone, le terrain est étroit : deux cartes suffisent pour ne pas s'entasser. */}
-      {!compact && (
-        <Bouncy geom={geom} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 110, y: -70 }}>
-          <MiniLevelCard />
-        </Bouncy>
-      )}
+      <Bouncy geom={geom} width={l} start={{ x: 0.3, y: 0.95 }} velocity={{ x: 110, y: -70 }}>
+        <MiniLevelCard />
+      </Bouncy>
     </View>
   );
 }
