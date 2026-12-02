@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -18,6 +18,9 @@ export function Floating({
   amplitude = 26,
   drift,
   sway = 5,
+  travel,
+  reverse,
+  speed = 4600,
 }: {
   children: ReactNode;
   style?: ViewStyle;
@@ -29,6 +32,12 @@ export function Floating({
   drift?: number;
   /** Balancement (degrés) autour de l'inclinaison de départ. */
   sway?: number;
+  /** Si défini : la carte fait des allers-retours d'un bord à l'autre sur cette distance (px). */
+  travel?: number;
+  /** Part du côté opposé (avec `travel`). */
+  reverse?: boolean;
+  /** Durée (ms) d'une traversée complète (avec `travel`). */
+  speed?: number;
 }) {
   const dx = drift ?? amplitude * 0.8;
   const base = parseFloat(rotate) || 0;
@@ -48,10 +57,10 @@ export function Floating({
           ]),
         ),
       ]);
-    const loops = [swing(y, 2200, delay), swing(x, 3100, delay + 300), swing(r, 3700, delay + 600)];
+    const loops = [swing(y, 2200, delay), swing(x, travel != null ? speed : 3100, travel != null ? 0 : delay + 300), swing(r, 3700, delay + 600)];
     loops.forEach((l) => l.start());
     return () => loops.forEach((l) => l.stop());
-  }, [y, x, r, delay]);
+  }, [y, x, r, delay, travel, speed]);
 
   return (
     <Animated.View
@@ -60,7 +69,12 @@ export function Floating({
         style,
         {
           transform: [
-            { translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-dx, dx] }) },
+            {
+              translateX: x.interpolate({
+                inputRange: [0, 1],
+                outputRange: travel != null ? (reverse ? [travel, 0] : [0, travel]) : [-dx, dx],
+              }),
+            },
             { translateY: y.interpolate({ inputRange: [0, 1], outputRange: [amplitude, -amplitude] }) },
             { rotate: r.interpolate({ inputRange: [0, 1], outputRange: [`${base - sway}deg`, `${base + sway}deg`] }) },
           ],
@@ -217,11 +231,107 @@ export function MiniLevelCard() {
   );
 }
 
-/** Visuel du hero : ciel de nuit, lueur lime, lignes de terrain, cartes flottantes. */
+/**
+ * Terrain de padel en 3D (transformations CSS) : sol bleu, lignes blanches, filet,
+ * vitre de fond et grillages latéraux. Proportions réelles : 10 m x 20 m.
+ */
+export function PadelCourt3D({ width, height }: { width: number; height: number }) {
+  // Largeur limitée pour que les 20 m de longueur tiennent dans le cadre une fois inclinés.
+  const cw = Math.min(width * 0.8, (height * 0.86) / (2 * Math.sin((52 * Math.PI) / 180)));
+  const cl = cw * 2;
+  const wall = cw * 0.3; // ~3 m de vitre
+  const net = cw * 0.1; // ~0,9 m
+  const line = Math.max(2, cw * 0.012);
+  const white = 'rgba(255,255,255,0.95)';
+  const preserve = { transformStyle: 'preserve-3d' } as object;
+  return (
+    <View
+      pointerEvents="none"
+      style={
+        {
+          position: 'absolute',
+          width: cw,
+          height: cl,
+          left: (width - cw) / 2,
+          top: height * 0.5 - cl / 2 + height * 0.03,
+          transform: [{ perspective: cw * 3.2 }, { rotateX: '52deg' }],
+          ...preserve,
+        } as object
+      }
+    >
+      {/* sol */}
+      <LinearGradient
+        colors={['#2B7BE0', '#2468C8', '#1D58B0']}
+        style={[StyleSheet.absoluteFill, { borderWidth: line * 2, borderColor: '#0B2A5C' }]}
+      />
+      {/* lignes : contour, lignes de service, ligne centrale */}
+      <View style={{ position: 'absolute', top: line * 2, bottom: line * 2, left: line * 2, right: line * 2, borderWidth: line, borderColor: white }} />
+      <View style={{ position: 'absolute', left: line * 2, right: line * 2, top: '15.25%', height: line, backgroundColor: white }} />
+      <View style={{ position: 'absolute', left: line * 2, right: line * 2, bottom: '15.25%', height: line, backgroundColor: white }} />
+      <View style={{ position: 'absolute', left: '50%', width: line, top: '15.25%', bottom: '15.25%', marginLeft: -line / 2, backgroundColor: white }} />
+      <LinearGradient
+        colors={['rgba(8,19,41,0.55)', 'rgba(8,19,41,0)', 'rgba(255,255,255,0.10)']}
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* vitre de fond (côté loin) */}
+      <View
+        style={
+          {
+            position: 'absolute', left: 0, right: 0, top: -wall, height: wall,
+            backgroundColor: 'rgba(170,215,255,0.22)',
+            borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)',
+            transform: [{ rotateX: '-90deg' }], transformOrigin: 'bottom', ...preserve,
+          } as object
+        }
+      />
+      {/* grillages latéraux */}
+      <View
+        style={
+          {
+            position: 'absolute', left: 0, top: 0, bottom: 0, width: wall,
+            backgroundColor: 'rgba(200,225,255,0.12)',
+            borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
+            transform: [{ rotateY: '-90deg' }], transformOrigin: 'left', ...preserve,
+          } as object
+        }
+      />
+      <View
+        style={
+          {
+            position: 'absolute', right: 0, top: 0, bottom: 0, width: wall,
+            backgroundColor: 'rgba(200,225,255,0.12)',
+            borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
+            transform: [{ rotateY: '90deg' }], transformOrigin: 'right', ...preserve,
+          } as object
+        }
+      />
+      {/* filet */}
+      <View
+        style={
+          {
+            position: 'absolute', left: 0, right: 0, bottom: '50%', height: net,
+            backgroundColor: 'rgba(10,22,48,0.55)',
+            borderTopWidth: Math.max(3, cw * 0.016), borderTopColor: '#fff',
+            borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.6)',
+            transform: [{ rotateX: '-90deg' }], transformOrigin: 'bottom', ...preserve,
+          } as object
+        }
+      />
+    </View>
+  );
+}
+
+/** Visuel du hero : terrain de padel 3D en fond, cartes qui font des allers-retours d'un côté à l'autre. */
 export function HeroVisual({ wide }: { wide: boolean }) {
   const h = wide ? 580 : 540;
+  const [w, setW] = useState(wide ? 560 : 340);
+  const g = wide ? 225 : 200;
+  const c = wide ? 235 : 200;
+  const l = wide ? 250 : 215;
+  const m = 14;
   return (
-    <View style={[styles.hero, { height: h }]}>
+    <View style={[styles.hero, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <LinearGradient
         colors={['#142C57', '#1B3A73', '#0E1D3C']}
         start={{ x: 0.1, y: 0 }}
@@ -229,25 +339,19 @@ export function HeroVisual({ wide }: { wide: boolean }) {
         style={StyleSheet.absoluteFill}
       />
       <View style={styles.sun} />
-      <View style={styles.sunCore} />
-      <View style={styles.court}>
-        <View style={[styles.courtLine, { top: '50%', left: 0, right: 0, height: 2 }]} />
-        <View style={[styles.courtLine, { top: '24%', left: 0, right: 0, height: 2 }]} />
-        <View style={[styles.courtLine, { top: '76%', left: 0, right: 0, height: 2 }]} />
-        <View style={[styles.courtLine, { top: '24%', bottom: '24%', left: '50%', width: 2 }]} />
-      </View>
+      <PadelCourt3D width={w} height={h} />
       <LinearGradient
-        colors={['rgba(8,19,41,0)', 'rgba(8,19,41,0.75)']}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 160 }}
+        colors={['rgba(8,19,41,0)', 'rgba(8,19,41,0.55)']}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }}
       />
 
-      <Floating rotate="-4deg" drift={wide ? 22 : 12} style={{ top: wide ? 52 : 40, left: wide ? 44 : 28, width: wide ? 280 : 232 }}>
+      <Floating rotate="-4deg" amplitude={14} travel={Math.max(0, w - g - 2 * m)} speed={5200} style={{ top: wide ? 22 : 18, left: m, width: g }}>
         <MiniGroupCard />
       </Floating>
-      <Floating rotate="3deg" delay={500} drift={wide ? 22 : 12} style={{ top: wide ? 220 : 200, right: wide ? 40 : 26, width: wide ? 270 : 232 }}>
+      <Floating rotate="3deg" delay={500} amplitude={14} reverse travel={Math.max(0, w - c - 2 * m)} speed={6200} style={{ top: wide ? 235 : 215, left: m, width: c }}>
         <MiniChatCard />
       </Floating>
-      <Floating rotate="-2deg" delay={900} amplitude={18} drift={wide ? 22 : 12} style={{ bottom: wide ? 44 : 36, left: wide ? 70 : 34, width: wide ? 300 : 250 }}>
+      <Floating rotate="-2deg" delay={900} amplitude={12} travel={Math.max(0, w - l - 2 * m)} speed={5700} style={{ bottom: wide ? 22 : 18, left: m, width: l }}>
         <MiniLevelCard />
       </Floating>
     </View>
