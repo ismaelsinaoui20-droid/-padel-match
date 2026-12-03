@@ -15,7 +15,7 @@ import { UnreadBadge } from '@/components/unread-badge';
 import { api, type DuoInvite, type MatchGroup } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateLabel } from '@/lib/format-date';
-import { isMatchPast } from '@/lib/is-past';
+import { isExpiredGroup, isMatchPast } from '@/lib/is-past';
 
 /** Bulle de discussion dessinée (à la place de l’emoji). */
 function ChatIcon({ color }: { color: string }) {
@@ -151,7 +151,7 @@ function GroupCard({ group }: { group: MatchGroup }) {
           <ThemedText type="smallBold" style={{ color: filled === 3 ? theme.accent : theme.textSecondary }}>
             {filled === 3 ? 'Plus qu’un joueur !' : `${filled} / 4 joueurs réunis`}
           </ThemedText>
-          {!isMatchPast(group.date, '23:59') && <InviteButton group={group} />}
+          <InviteButton group={group} />
         </ThemedView>
       )}
     </Card>
@@ -201,7 +201,8 @@ export default function MatchingScreen() {
     };
   }, [token]);
 
-  const hasDuoGroup = groups.some((g) => g.isDuo);
+  const visibleGroups = groups.filter((g) => !isExpiredGroup(g));
+  const hasDuoGroup = visibleGroups.some((g) => g.isDuo);
   const firstInvite = invites[0];
 
   if (isLoading) {
@@ -275,7 +276,7 @@ export default function MatchingScreen() {
           />
         )}
 
-        {groups.map((group) => (
+        {visibleGroups.map((group) => (
           <GroupCard key={group.id} group={group} />
         ))}
       </ScrollView>
