@@ -71,9 +71,9 @@ router.post('/find', requireAuth, async (req, res) => {
     where: { userId: user.id },
     include: { group: true },
   });
-  // Un binôme resté incomplet à une date passée n'est plus affiché : il ne bloque plus la recherche solo.
+  // Un binôme à une date passée n'est plus affiché : il ne bloque plus la recherche solo.
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Tunis' });
-  if (existingMemberships.some((m) => m.group.isDuo && !(m.group.status === 'OPEN' && m.group.date < today))) {
+  if (existingMemberships.some((m) => m.group.isDuo && m.group.date >= today)) {
     return res.status(400).json({ error: 'Tu es déjà inscrit en binôme, la recherche solo est désactivée' });
   }
 
