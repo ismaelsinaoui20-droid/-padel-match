@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch } from 'react-native';
 
 import { Card } from '@/components/card';
+import { InviteButton } from '@/components/invite-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { UnreadBadge } from '@/components/unread-badge';
@@ -114,6 +115,8 @@ export default function AccountScreen() {
             />
           </ThemedView>
         </Card>
+
+        <InviteButton />
 
         <Card style={styles.card}>
           <Link href="/matching" style={styles.menuLink}>

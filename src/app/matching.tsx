@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Badge } from '@/components/badge';
 import { Card } from '@/components/card';
+import { InviteButton } from '@/components/invite-button';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -150,6 +151,7 @@ function GroupCard({ group }: { group: MatchGroup }) {
           <ThemedText type="smallBold" style={{ color: filled === 3 ? theme.accent : theme.textSecondary }}>
             {filled === 3 ? 'Plus qu’un joueur !' : `${filled} / 4 joueurs réunis`}
           </ThemedText>
+          {!isMatchPast(group.date, '23:59') && <InviteButton group={group} />}
         </ThemedView>
       )}
     </Card>
