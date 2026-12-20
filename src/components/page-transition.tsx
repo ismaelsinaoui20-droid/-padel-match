@@ -117,7 +117,7 @@ export function PageTransition({ children, chrome }: { children: ReactNode; chro
     const before = prev.current;
     prev.current = pathname;
     // Premier affichage, ou redirection depuis la racine : pas de rideau.
-    if (before === null || before === '/' || before === pathname) return;
+    if (before === null || before === '/' || before === '/start' || before === pathname) return;
     const v = variantFor(pathname);
     setVariant(!web && v === 'iris' ? 'curtain' : v); // le cercle a besoin du web
     setLabel(titleFor(pathname));

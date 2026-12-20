@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Fonts } from '@/constants/theme';
 import { createWheelGesture } from '@/lib/wheel-gesture';
 import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth-context';
 
 const STEPS = [
   { n: '1', title: 'Tu t’inscris', text: 'Ton niveau (un petit questionnaire), ta région et les jours où tu peux jouer.' },
@@ -67,6 +68,10 @@ export default function Landing() {
   const pad = wide ? 56 : 22;
   const goRegister = () => router.push('/register');
   const goLogin = () => router.push('/login');
+  // Déjà connecté : les boutons mènent à l'appli au lieu de proposer de s'inscrire.
+  const { user } = useAuth();
+  const goApp = () => router.push('/start');
+  const appLabel = user?.isAdmin ? 'Administration' : 'Mes groupes';
 
   // ───── Scène active : une valeur animée t (0..N-1) pilote caméra, fondus et décalages ─────
   const initial = useMemo(() => {
@@ -231,8 +236,14 @@ export default function Landing() {
             )}
             <Enter active={index === 0} order={6}>
               <View style={[styles.ctaRow, !wide && { flexWrap: 'nowrap' }]}>
-                <PrimaryButton label={wide ? 'Créer mon compte' : 'S’inscrire'} arrow={wide} onPress={goRegister} style={wide ? undefined : { flex: 1 }} />
-                <PrimaryButton label="Me connecter" variant="outline" onPress={goLogin} style={wide ? undefined : { flex: 1 }} />
+                {user ? (
+                  <PrimaryButton label={appLabel} arrow onPress={goApp} style={wide ? undefined : { flex: 1 }} />
+                ) : (
+                  <>
+                    <PrimaryButton label={wide ? 'Créer mon compte' : 'S’inscrire'} arrow={wide} onPress={goRegister} style={wide ? undefined : { flex: 1 }} />
+                    <PrimaryButton label="Me connecter" variant="outline" onPress={goLogin} style={wide ? undefined : { flex: 1 }} />
+                  </>
+                )}
               </View>
             </Enter>
           </View>
@@ -380,7 +391,7 @@ export default function Landing() {
               </ThemedText>
             </Enter>
             <Enter active={index === 4} order={4}>
-              <PrimaryButton label="Créer mon compte" arrow onPress={goRegister} />
+              <PrimaryButton label={user ? appLabel : 'Créer mon compte'} arrow onPress={user ? goApp : goRegister} />
             </Enter>
           </View>
         </View>
@@ -416,11 +427,13 @@ export default function Landing() {
             </View>
           )}
           <View style={styles.navActions}>
-            <Pressable onPress={goLogin} style={styles.navGhost}>
-              <ThemedText style={[mono, { fontSize: 12 }]}>Connexion</ThemedText>
-            </Pressable>
-            <Pressable onPress={goRegister} style={styles.navCta}>
-              <ThemedText style={[mono, { fontSize: 12 }]}>S’inscrire</ThemedText>
+            {!user && (
+              <Pressable onPress={goLogin} style={styles.navGhost}>
+                <ThemedText style={[mono, { fontSize: 12 }]}>Connexion</ThemedText>
+              </Pressable>
+            )}
+            <Pressable onPress={user ? goApp : goRegister} style={styles.navCta}>
+              <ThemedText style={[mono, { fontSize: 12 }]}>{user ? appLabel : 'S’inscrire'}</ThemedText>
             </Pressable>
           </View>
         </View>

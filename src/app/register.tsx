@@ -22,7 +22,7 @@ export default function RegisterScreen() {
     setIsSubmitting(true);
     try {
       await signUp(name.trim(), email.trim(), password);
-      router.replace('/');
+      router.replace('/start');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Inscription impossible');
     } finally {

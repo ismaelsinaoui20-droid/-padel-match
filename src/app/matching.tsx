@@ -276,6 +276,12 @@ export default function MatchingScreen() {
           />
         )}
 
+        {visibleGroups.length === 0 && (
+          <ThemedText themeColor="textSecondary" style={styles.subtitle}>
+            Tu n’as pas de groupe pour l’instant. Touche « Chercher des partenaires » et coche les jours où tu es libre.
+          </ThemedText>
+        )}
+
         {visibleGroups.map((group) => (
           <GroupCard key={group.id} group={group} />
         ))}

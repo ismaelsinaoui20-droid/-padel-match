@@ -33,7 +33,7 @@ export default function NewPasswordScreen() {
     setIsSubmitting(true);
     try {
       await resetPassword(email, code, newPassword);
-      router.replace('/');
+      router.replace('/start');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erreur lors de la réinitialisation');
     } finally {

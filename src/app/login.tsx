@@ -21,7 +21,7 @@ export default function LoginScreen() {
     setIsSubmitting(true);
     try {
       await signIn(email.trim(), password);
-      router.replace('/');
+      router.replace('/start');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Connexion impossible');
     } finally {
