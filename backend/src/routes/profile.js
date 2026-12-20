@@ -14,6 +14,8 @@ function toPublicUser(user) {
 
 router.get('/me', requireAuth, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  // Compte supprimé : l'app doit déconnecter cet appareil.
+  if (!user) return res.status(401).json({ error: 'Account not found' });
   res.json(toPublicUser(user));
 });
 
