@@ -5,6 +5,7 @@ const { getUpcomingCycleDates } = require('../cycle');
 const { GROUP_INCLUDE, formatDateLabel, addMemberToGroup, addDuoToGroup } = require('../group-helpers');
 const { notifyDuoInvite, notifyDuoReply } = require('../notifications');
 const { limiter } = require('../security');
+const { blockedIds, isBlocked } = require('../blocks');
 
 const router = express.Router();
 
@@ -87,11 +88,21 @@ router.post('/find', requireAuth, async (req, res) => {
   }
   const coveredDates = new Set([...groupsById.values()].map((g) => g.date));
 
+  // Jamais dans le même groupe qu'un joueur bloqué (ou qui l'a bloqué).
+  const blocked = await blockedIds(user.id);
+
   for (const date of activeDates) {
     if (coveredDates.has(date)) continue;
 
     let group = await prisma.matchGroup.findFirst({
-      where: { level: user.level, region: user.region, date, status: 'OPEN', isDuo: false },
+      where: {
+        level: user.level,
+        region: user.region,
+        date,
+        status: 'OPEN',
+        isDuo: false,
+        members: { none: { userId: { in: blocked } } },
+      },
     });
 
     if (!group) {
@@ -174,11 +185,20 @@ async function registerDuoPair(user, partner, viewerId) {
     }
   }
 
+  const blocked = [...(await blockedIds(user.id)), ...(await blockedIds(partner.id))];
+
   for (const date of activeDates) {
     if (coveredDates.has(date)) continue;
 
     let group = await prisma.matchGroup.findFirst({
-      where: { level: user.level, region: user.region, date, status: 'OPEN', isDuo: true },
+      where: {
+        level: user.level,
+        region: user.region,
+        date,
+        status: 'OPEN',
+        isDuo: true,
+        members: { none: { userId: { in: blocked } } },
+      },
     });
     if (!group) {
       group = await prisma.matchGroup.create({ data: { level: user.level, region: user.region, date, isDuo: true } });
@@ -208,7 +228,8 @@ router.post(
       prisma.user.findUnique({ where: { id: req.userId } }),
       prisma.user.findUnique({ where: { id: partnerId } }),
     ]);
-    if (!partner || partner.isAdmin || partner.isBanned) {
+    const reachable = partner && !partner.isAdmin && !partner.isBanned && partner.emailVerified;
+    if (!reachable || (await isBlocked(user.id, partner.id))) {
       throw new HttpError(404, 'Partner not found');
     }
     if (!profileComplete(user)) {

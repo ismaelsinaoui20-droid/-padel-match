@@ -19,8 +19,8 @@ async function readCachedUser(): Promise<User | null> {
 
 /** On ne garde que les champs utiles à l'affichage, jamais un code de réinitialisation. */
 function cacheUser(u: User) {
-  const { id, name, email, age, region, level, availableDates, isAdmin, isBanned, banReason, emailNotifications } = u;
-  const kept: User = { id, name, email, age, region, level, availableDates, isAdmin, isBanned, banReason, emailNotifications };
+  const { id, name, email, age, region, level, availableDates, isAdmin, isBanned, banReason, emailNotifications, emailVerified } = u;
+  const kept: User = { id, name, email, age, region, level, availableDates, isAdmin, isBanned, banReason, emailNotifications, emailVerified };
   return storage.setItemAsync(USER_KEY, JSON.stringify(kept)).catch(() => {});
 }
 
@@ -30,6 +30,9 @@ type AuthContextValue = {
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<User>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
+  verifyEmail: (code: string) => Promise<void>;
+  /** Renvoie vrai si l'email est finalement déjà confirmé. */
+  resendVerification: () => Promise<boolean>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
   resetPassword: (email: string, code: string, newPassword: string) => Promise<void>;
@@ -87,12 +90,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token, user]);
 
   // Si le serveur dit « compte banni » pendant l'utilisation, on recharge le profil : l'écran de bannissement apparaît.
+  // Pareil pour « email non confirmé », qui ramène à la page du code.
   useEffect(() => {
     if (!token) return;
     setBannedHandler(() => {
       api
         .getMe(token)
-        .then(setUser)
+        .then((me) => {
+          setUser(me);
+          if (me.emailVerified === false && !me.isAdmin) router.replace('/verify-email');
+        })
         .catch(() => {});
     });
     return () => setBannedHandler(null);
@@ -113,6 +120,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await storage.setItemAsync(TOKEN_KEY, newToken);
     setToken(newToken);
     setUser(newUser);
+  }
+
+  async function verifyEmail(code: string) {
+    if (!token) return;
+    const res = await api.verifyEmail(token, code);
+    setUser(res.user);
+  }
+
+  async function resendVerification() {
+    if (!token) return false;
+    const res = await api.resendVerification(token);
+    setUser(res.user);
+    return res.user.emailVerified === true;
   }
 
   async function resetPassword(email: string, code: string, newPassword: string) {
@@ -137,7 +157,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ token, user, isLoading, signIn, signUp, signOut, refreshUser, resetPassword }}>
+    <AuthContext.Provider
+      value={{ token, user, isLoading, signIn, signUp, verifyEmail, resendVerification, signOut, refreshUser, resetPassword }}
+    >
       {children}
     </AuthContext.Provider>
   );

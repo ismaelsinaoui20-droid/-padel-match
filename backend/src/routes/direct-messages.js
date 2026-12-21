@@ -1,6 +1,7 @@
 const express = require('express');
 const prisma = require('../db');
 const { requireAuth, isAdminUser } = require('../middleware/auth');
+const { blockedIds, isBlocked } = require('../blocks');
 
 const router = express.Router();
 
@@ -13,6 +14,7 @@ async function canChat(userId, otherId) {
 
   const me = await prisma.user.findUnique({ where: { id: userId } });
   if (!me || me.isBanned) return false;
+  if (await isBlocked(userId, otherId)) return false;
 
   const saved = await prisma.savedPlayer.findFirst({
     where: {
@@ -43,17 +45,24 @@ async function canChat(userId, otherId) {
 }
 
 router.get('/unread-count', requireAuth, async (req, res) => {
+  const blocked = await blockedIds(req.userId);
   // Les invitations en binôme en attente comptent comme des messages non lus (badge de l'onglet Messages).
   const [messages, invites] = await Promise.all([
-    prisma.directMessage.count({ where: { recipientId: req.userId, read: false } }),
+    prisma.directMessage.count({ where: { recipientId: req.userId, read: false, senderId: { notIn: blocked } } }),
     prisma.duoInvite.count({ where: { toId: req.userId, status: 'PENDING' } }),
   ]);
   res.json({ count: messages + invites });
 });
 
 router.get('/conversations', requireAuth, async (req, res) => {
+  const blocked = await blockedIds(req.userId);
   const messages = await prisma.directMessage.findMany({
-    where: { OR: [{ senderId: req.userId }, { recipientId: req.userId }] },
+    where: {
+      OR: [
+        { senderId: req.userId, recipientId: { notIn: blocked } },
+        { recipientId: req.userId, senderId: { notIn: blocked } },
+      ],
+    },
     orderBy: { createdAt: 'desc' },
     include: {
       sender: { select: { id: true, name: true } },

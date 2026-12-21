@@ -131,6 +131,9 @@ export default function AccountScreen() {
           <Link href="/saved-players" style={styles.menuLink}>
             <ThemedText>Joueurs enregistrés</ThemedText>
           </Link>
+          <Link href="/blocked-players" style={styles.menuLink}>
+            <ThemedText>Joueurs bloqués</ThemedText>
+          </Link>
         </Card>
       </ScrollView>
     </ThemedView>

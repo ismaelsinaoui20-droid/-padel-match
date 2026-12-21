@@ -26,6 +26,10 @@ export default function Start() {
     return <Redirect href="/admin" />;
   }
 
+  if (user.emailVerified === false) {
+    return <Redirect href="/verify-email" />;
+  }
+
   if (!user.region) {
     return <Redirect href="/region" />;
   }

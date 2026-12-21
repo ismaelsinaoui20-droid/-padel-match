@@ -10,6 +10,7 @@ const TITLES: Record<string, string> = {
   '/welcome': 'Accueil',
   '/login': 'Connexion',
   '/register': 'Inscription',
+  '/verify-email': 'Confirme ton email',
   '/admin-login': 'Administration',
   '/forgot-password': 'Mot de passe oublié',
   '/reset-password': 'Réinitialisation',
@@ -27,6 +28,7 @@ const TITLES: Record<string, string> = {
   '/duo': 'Binôme',
   '/matching': 'Ton groupe',
   '/saved-players': 'Joueurs enregistrés',
+  '/blocked-players': 'Joueurs bloqués',
   '/search-player': 'Chercher un joueur',
   '/messages': 'Messages',
 };
@@ -56,6 +58,7 @@ const VARIANTS: Record<string, Variant> = {
   '/welcome': 'iris',
   '/login': 'doors',
   '/register': 'iris',
+  '/verify-email': 'swipe',
   '/admin-login': 'shutters',
   '/forgot-password': 'swipe',
   '/reset-password': 'blinds',
@@ -73,6 +76,7 @@ const VARIANTS: Record<string, Variant> = {
   '/duo': 'iris',
   '/matching': 'curtain',
   '/saved-players': 'mosaic',
+  '/blocked-players': 'doors',
   '/search-player': 'shutters',
   '/messages': 'blinds',
 };

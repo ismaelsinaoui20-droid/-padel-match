@@ -45,6 +45,8 @@ model User {
   createdAt      DateTime @default(now())
   resetCode           String?
   resetCodeExpiresAt  DateTime?
+  /// Faux tant que le joueur n'a pas entré le code reçu par email à l'inscription (code gardé dans resetCode).
+  emailVerified       Boolean   @default(false)
   resetCodeAttempts   Int       @default(0)
   /// Augmente à chaque réinitialisation du mot de passe, pour couper les anciennes connexions.
   tokenVersion        Int       @default(0)
@@ -61,6 +63,8 @@ model User {
   receivedDirectMessages DirectMessage[] @relation("DMRecipient")
   duoInvitesSent         DuoInvite[]     @relation("DuoInviteFrom")
   duoInvitesReceived     DuoInvite[]     @relation("DuoInviteTo")
+  blocksMade             PlayerBlock[]   @relation("Blocker")
+  blocksReceived         PlayerBlock[]   @relation("Blocked")
 }
 
 /// Invitation à jouer en binôme : le joueur invité doit l'accepter avant que le binôme existe.
@@ -98,6 +102,19 @@ model SavedPlayer {
   createdAt   DateTime @default(now())
 
   @@unique([userId, savedUserId])
+}
+
+/// Un joueur en a bloqué un autre : ils ne peuvent plus s'écrire, se trouver, ni être mis dans le même groupe.
+model PlayerBlock {
+  id        String   @id @default(uuid())
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockerId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
 }
 
 model PlayerReport {

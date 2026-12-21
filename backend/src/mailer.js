@@ -98,24 +98,35 @@ async function sendEmail({ to, subject, html }) {
       cachedToken = null; // jeton refusé : on en redemande un et on réessaie une fois
       continue;
     }
-    if (status >= 400) throw new Error(`Gmail API error ${status}: ${data}`);
+    if (status >= 400) throw Object.assign(new Error(`Gmail API error ${status}: ${data}`), { status });
     return;
   }
 }
 
-async function sendPasswordResetEmail(toEmail, resetCode) {
+/** Email avec un code à 6 chiffres. */
+function sendCodeEmail({ to, subject, intro, code }) {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
       <h2 style="color: #FF8A3D;">Padel Match</h2>
-      <p>Tu as demandé à réinitialiser ton mot de passe.</p>
+      <p>${intro}</p>
       <p>Voici ton code à 6 chiffres (valable 15 minutes) :</p>
       <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #FF8A3D; margin: 24px 0;">
-        ${resetCode}
+        ${code}
       </div>
       <p>Si tu n'as pas fait cette demande, ignore cet email.</p>
     </div>
   `;
-  return sendEmail({ to: toEmail, subject: 'Code de réinitialisation de mot de passe', html });
+  return sendEmail({ to, subject, html });
 }
 
-module.exports = { sendEmail, sendPasswordResetEmail, buildRawMessage };
+function sendPasswordResetEmail(to, code) {
+  const intro = 'Tu as demandé à réinitialiser ton mot de passe.';
+  return sendCodeEmail({ to, code, intro, subject: 'Code de réinitialisation de mot de passe' });
+}
+
+function sendVerificationEmail(to, code) {
+  const intro = 'Bienvenue ! Confirme ton adresse email pour terminer ton inscription.';
+  return sendCodeEmail({ to, code, intro, subject: 'Confirme ton adresse email' });
+}
+
+module.exports = { sendEmail, sendPasswordResetEmail, sendVerificationEmail, buildRawMessage };

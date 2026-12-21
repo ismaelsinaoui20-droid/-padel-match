@@ -38,9 +38,10 @@ function registerChatSockets(io) {
       return next(new Error('Invalid or expired token'));
     }
     try {
-      const account = await prisma.user.findUnique({ where: { id: socket.userId }, select: { isBanned: true, tokenVersion: true } });
+      const account = await prisma.user.findUnique({ where: { id: socket.userId }, select: { isBanned: true, isAdmin: true, emailVerified: true, tokenVersion: true } });
       if (!isTokenCurrent(payload, account)) return next(new Error('Invalid or expired token'));
       if (account.isBanned) return next(new Error('Compte banni'));
+      if (!account.emailVerified && !account.isAdmin) return next(new Error('Email non confirmé'));
       next();
     } catch (err) {
       next(err);

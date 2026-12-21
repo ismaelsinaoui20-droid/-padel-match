@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -68,7 +68,7 @@ export default function DirectChatScreen() {
           <Pressable
             onPress={() => setMenuOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel={`Enregistrer ou signaler ${name ?? 'ce joueur'}`}
+            accessibilityLabel={`Enregistrer, signaler ou bloquer ${name ?? 'ce joueur'}`}
             style={({ pressed }) => pressed && { opacity: 0.7 }}
           >
             <Avatar id={userId ?? ''} name={name ?? ''} size={46} />
@@ -113,7 +113,7 @@ export default function DirectChatScreen() {
                     <Pressable
                       onPress={() => setMenuOpen(true)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Enregistrer ou signaler ${name ?? 'ce joueur'}`}
+                      accessibilityLabel={`Enregistrer, signaler ou bloquer ${name ?? 'ce joueur'}`}
                       style={({ pressed }) => pressed && { opacity: 0.7 }}
                     >
                       <Avatar id={item.senderId} name={name ?? ''} size={30} />
@@ -176,7 +176,12 @@ export default function DirectChatScreen() {
       </View>
 
       {menuOpen && userId && (
-        <PlayerMenu token={token} player={{ id: userId, name: name ?? 'Joueur' }} onClose={() => setMenuOpen(false)} />
+        <PlayerMenu
+          token={token}
+          player={{ id: userId, name: name ?? 'Joueur' }}
+          onClose={() => setMenuOpen(false)}
+          onBlocked={() => router.replace('/messages')}
+        />
       )}
     </KeyboardAvoidingView>
   );

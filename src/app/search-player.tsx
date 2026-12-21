@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/card';
 import { NoTranslate } from '@/components/no-translate';
+import { PlayerMenu } from '@/components/player-menu';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -30,6 +31,7 @@ export default function SearchPlayerScreen() {
   const [selected, setSelected] = useState<Player | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showReport, setShowReport] = useState(false);
+  const [showBlock, setShowBlock] = useState(false);
   const [customReason, setCustomReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -144,12 +146,32 @@ export default function SearchPlayerScreen() {
                     disabled={isSubmitting}
                     style={styles.reportBtn}
                   />
+                  <PrimaryButton
+                    label="Bloquer"
+                    variant="outline"
+                    onPress={() => setShowBlock(true)}
+                    disabled={isSubmitting}
+                    style={styles.reportBtn}
+                  />
                 </>
               )}
             </Card>
           )}
         </ThemedView>
       </SafeAreaView>
+
+      {showBlock && selected && (
+        <PlayerMenu
+          token={token}
+          player={selected}
+          initialView="block"
+          onClose={() => setShowBlock(false)}
+          onBlocked={() => {
+            setSelected(null);
+            setQuery('');
+          }}
+        />
+      )}
 
       <Modal visible={showReport} transparent animationType="slide" onRequestClose={() => setShowReport(false)}>
         <Pressable style={styles.overlay} onPress={() => setShowReport(false)}>

@@ -113,7 +113,7 @@ router.post('/groups/:groupId/add-player', requireAuth, requireAdmin, async (req
       return res.status(409).json({ error: 'Email already in use' });
     }
     const passwordHash = await bcrypt.hash(password, 10);
-    player = await prisma.user.create({ data: { name, email, passwordHash, availableDates: [] } });
+    player = await prisma.user.create({ data: { name, email, passwordHash, emailVerified: true, availableDates: [] } });
   } else if (mode === 'login') {
     if (!email || !password) {
       return res.status(400).json({ error: 'email and password are required' });

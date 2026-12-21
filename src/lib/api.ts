@@ -14,6 +14,8 @@ export type User = {
   isBanned: boolean;
   banReason: string | null;
   emailNotifications: boolean;
+  /** Absent des profils gardés sur l'appareil avant cet ajout : seul `false` compte. */
+  emailVerified?: boolean;
 };
 
 export type MatchGroupMember = {
@@ -107,7 +109,7 @@ class ApiError extends Error {
   }
 }
 
-/** Appelé quand le serveur répond « compte banni » : l'app recharge le profil pour afficher l'écran de bannissement. */
+/** Appelé quand le serveur répond « compte banni » ou « email non confirmé » : l'app recharge le profil pour afficher le bon écran. */
 let onBanned: (() => void) | null = null;
 export function setBannedHandler(handler: (() => void) | null) {
   onBanned = handler;
@@ -128,7 +130,7 @@ async function request<T>(
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 403 && data.banned) onBanned?.();
+    if (response.status === 403 && (data.banned || data.unverified)) onBanned?.();
     throw new ApiError(response.status, data.error ?? 'Request failed');
   }
   return data as T;
@@ -137,6 +139,12 @@ async function request<T>(
 export const api = {
   register: (name: string, email: string, password: string) =>
     request<{ token: string; user: User }>('/auth/register', { method: 'POST', body: { name, email, password } }),
+
+  verifyEmail: (token: string, code: string) =>
+    request<{ user: User }>('/auth/verify-email', { method: 'POST', token, body: { code } }),
+
+  resendVerification: (token: string) =>
+    request<{ user: User }>('/auth/resend-verification', { method: 'POST', token }),
 
   login: (email: string, password: string) =>
     request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: { email, password } }),
@@ -205,6 +213,15 @@ export const api = {
 
   unsavePlayer: (token: string, playerId: string) =>
     request<{ ok: true }>(`/players/${playerId}/save`, { method: 'DELETE', token }),
+
+  getBlockedPlayers: (token: string) =>
+    request<{ players: Pick<User, 'id' | 'name' | 'level'>[] }>('/players/blocked', { token }),
+
+  blockPlayer: (token: string, playerId: string) =>
+    request<{ ok: true }>(`/players/${playerId}/block`, { method: 'POST', token }),
+
+  unblockPlayer: (token: string, playerId: string) =>
+    request<{ ok: true }>(`/players/${playerId}/block`, { method: 'DELETE', token }),
 
   reportPlayer: (token: string, playerId: string, reason: string) =>
     request<{ ok: true }>(`/players/${playerId}/report`, { method: 'POST', token, body: { reason } }),

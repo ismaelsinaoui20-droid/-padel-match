@@ -50,6 +50,7 @@ export default function RootLayout() {
             <Stack.Screen name="welcome" />
             <Stack.Screen name="login" />
             <Stack.Screen name="register" />
+            <Stack.Screen name="verify-email" />
             <Stack.Screen name="admin-login" />
             <Stack.Screen name="forgot-password" options={titled('Mot de passe oublié')} />
             <Stack.Screen name="reset-password" options={titled('Réinitialisation')} />
@@ -68,6 +69,7 @@ export default function RootLayout() {
             <Stack.Screen name="matching" options={titled('Recherche de partenaires')} />
             <Stack.Screen name="chat/[groupId]" options={titled('Groupe')} />
             <Stack.Screen name="saved-players" options={titled('Joueurs enregistrés')} />
+            <Stack.Screen name="blocked-players" options={titled('Joueurs bloqués')} />
             <Stack.Screen name="search-player" options={titled('Rechercher un joueur')} />
             <Stack.Screen name="messages" options={titled('Messages')} />
             <Stack.Screen name="dm/[userId]" options={titled('Discussion privée')} />
