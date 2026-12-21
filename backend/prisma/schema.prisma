@@ -45,6 +45,9 @@ model User {
   createdAt      DateTime @default(now())
   resetCode           String?
   resetCodeExpiresAt  DateTime?
+  resetCodeAttempts   Int       @default(0)
+  /// Augmente à chaque réinitialisation du mot de passe, pour couper les anciennes connexions.
+  tokenVersion        Int       @default(0)
 
   memberships       MatchGroupMember[]
   messages          Message[]

@@ -1,21 +1,12 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { GROUP_INCLUDE, addMemberToGroup } = require('../group-helpers');
 const { loadHistory } = require('../history');
+const { toPublicUser, registrationError } = require('../security');
 
 const router = express.Router();
-
-function signToken(userId) {
-  return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '30d' });
-}
-
-function toPublicUser(user) {
-  const { passwordHash, resetCode, resetCodeExpiresAt, ...publicUser } = user;
-  return publicUser;
-}
 
 router.get('/groups', requireAuth, requireAdmin, async (req, res) => {
   const groups = await prisma.matchGroup.findMany({
@@ -69,6 +60,8 @@ router.post('/players/:playerId/ban', requireAuth, requireAdmin, async (req, res
   const groupIds = memberships.map((m) => m.groupId);
 
   await prisma.user.update({ where: { id: playerId }, data: { isBanned: true, banReason } });
+  // Coupe tout de suite ses chats ouverts.
+  req.app.get('io')?.in(`user:${playerId}`).disconnectSockets(true);
 
   // Supprimer les votes du joueur dans ces groupes
   await prisma.timeVote.deleteMany({ where: { userId: playerId } });
@@ -113,9 +106,8 @@ router.post('/groups/:groupId/add-player', requireAuth, requireAdmin, async (req
   let player;
 
   if (mode === 'register') {
-    if (!name || !email || !password) {
-      return res.status(400).json({ error: 'name, email and password are required' });
-    }
+    const invalid = registrationError(req.body);
+    if (invalid) return res.status(400).json({ error: invalid });
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return res.status(409).json({ error: 'Email already in use' });

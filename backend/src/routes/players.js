@@ -1,11 +1,14 @@
 const express = require('express');
 const prisma = require('../db');
 const { requireAuth, isAdminUser } = require('../middleware/auth');
+const { limiter } = require('../security');
 
 const router = express.Router();
 
+const reportLimiter = limiter({ minutes: 60, limit: 10, key: (req) => req.userId });
+
 router.get('/search', requireAuth, async (req, res) => {
-  const q = (req.query.q ?? '').trim();
+  const q = String(req.query.q ?? '').trim().slice(0, 60);
   if (!q) {
     return res.json({ players: [] });
   }
@@ -59,7 +62,7 @@ router.delete('/:id/save', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-router.post('/:id/report', requireAuth, async (req, res) => {
+router.post('/:id/report', requireAuth, reportLimiter, async (req, res) => {
   const reportedUserId = req.params.id;
   const { reason } = req.body;
 
@@ -69,12 +72,12 @@ router.post('/:id/report', requireAuth, async (req, res) => {
   if (await isAdminUser(reportedUserId)) {
     return res.status(400).json({ error: 'Cannot report the administrator' });
   }
-  if (!reason || !reason.trim()) {
+  if (typeof reason !== 'string' || !reason.trim()) {
     return res.status(400).json({ error: 'reason is required' });
   }
 
   await prisma.playerReport.create({
-    data: { userId: req.userId, reportedUserId, reason: reason.trim() },
+    data: { userId: req.userId, reportedUserId, reason: reason.trim().slice(0, 500) },
   });
 
   res.status(201).json({ ok: true });

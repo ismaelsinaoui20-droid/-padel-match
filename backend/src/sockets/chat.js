@@ -1,8 +1,11 @@
-const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 const { canChat } = require('../routes/direct-messages');
 const { isAdminUser } = require('../middleware/auth');
+const { readToken, isTokenCurrent } = require('../security');
 const notifications = require('../notifications');
+
+const MAX_MESSAGE = 2000;
+const MAX_EVENTS = 40; // par tranche de 10 secondes et par connexion
 
 const TIME_PATTERN = /^([0-1]\d|2[0-3]):([0-5]\d)$/;
 
@@ -26,16 +29,18 @@ async function loadCourtVotes(groupId) {
 
 function registerChatSockets(io) {
   io.use(async (socket, next) => {
+    let payload;
     try {
-      const payload = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
+      payload = readToken(socket.handshake.auth.token);
       socket.userId = payload.userId;
       socket.data.userId = payload.userId;
     } catch {
       return next(new Error('Invalid or expired token'));
     }
     try {
-      const account = await prisma.user.findUnique({ where: { id: socket.userId }, select: { isBanned: true } });
-      if (account?.isBanned) return next(new Error('Compte banni'));
+      const account = await prisma.user.findUnique({ where: { id: socket.userId }, select: { isBanned: true, tokenVersion: true } });
+      if (!isTokenCurrent(payload, account)) return next(new Error('Invalid or expired token'));
+      if (account.isBanned) return next(new Error('Compte banni'));
       next();
     } catch (err) {
       next(err);
@@ -43,6 +48,23 @@ function registerChatSockets(io) {
   });
 
   io.on('connection', (socket) => {
+    // Permet de couper toutes les connexions d'un joueur (bannissement, mot de passe changé).
+    socket.join(`user:${socket.userId}`);
+
+    // Un événement mal formé est ignoré : sans ce filtre, il ferait planter tout le serveur.
+    let windowStart = Date.now();
+    let events = 0;
+    socket.use(([event, payload], next) => {
+      if (Date.now() - windowStart > 10000) {
+        windowStart = Date.now();
+        events = 0;
+      }
+      events += 1;
+      if (events > MAX_EVENTS) return;
+      const valid = event === 'join_group' ? typeof payload === 'string' : payload !== null && typeof payload === 'object';
+      if (valid) next();
+    });
+
     socket.on('join_group', async (groupId) => {
       try {
         const membership = await prisma.matchGroupMember.findUnique({
@@ -69,7 +91,7 @@ function registerChatSockets(io) {
         if (!group || (!isAdmin && group.status === 'CONFIRMED' && group.courtBooked)) return;
 
         const message = await prisma.message.create({
-          data: { groupId, userId: socket.userId, content: content.trim() },
+          data: { groupId, userId: socket.userId, content: content.trim().slice(0, MAX_MESSAGE) },
           include: { user: { select: { id: true, name: true, isAdmin: true } } },
         });
 
@@ -179,7 +201,7 @@ function registerChatSockets(io) {
         if (!(await canChat(socket.userId, withUserId))) return;
 
         const message = await prisma.directMessage.create({
-          data: { senderId: socket.userId, recipientId: withUserId, content: content.trim() },
+          data: { senderId: socket.userId, recipientId: withUserId, content: content.trim().slice(0, MAX_MESSAGE) },
           include: { sender: { select: { id: true, name: true } } },
         });
 

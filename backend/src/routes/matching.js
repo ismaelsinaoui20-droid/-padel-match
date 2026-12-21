@@ -4,8 +4,12 @@ const { requireAuth } = require('../middleware/auth');
 const { getUpcomingCycleDates } = require('../cycle');
 const { GROUP_INCLUDE, formatDateLabel, addMemberToGroup, addDuoToGroup } = require('../group-helpers');
 const { notifyDuoInvite, notifyDuoReply } = require('../notifications');
+const { limiter } = require('../security');
 
 const router = express.Router();
+
+// Chaque invitation envoie un email : on évite qu'un joueur en inonde un autre.
+const inviteLimiter = limiter({ minutes: 60, limit: 20, key: (req) => req.userId });
 
 async function countUnread(groupId, userId, since) {
   const notMe = { OR: [{ userId: { not: userId } }, { userId: null }] };
@@ -193,9 +197,10 @@ async function registerDuoPair(user, partner, viewerId) {
 router.post(
   '/duo-invites',
   requireAuth,
+  inviteLimiter,
   handle(async (req, res) => {
     const { partnerId } = req.body;
-    if (!partnerId || partnerId === req.userId) {
+    if (typeof partnerId !== 'string' || !partnerId || partnerId === req.userId) {
       throw new HttpError(400, 'A valid partnerId is required');
     }
 

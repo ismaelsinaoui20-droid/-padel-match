@@ -2,15 +2,11 @@ const express = require('express');
 const prisma = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { getUpcomingCycleDates } = require('../cycle');
+const { toPublicUser } = require('../security');
 
 const router = express.Router();
 
 const LEVELS = ['P25', 'P50', 'P100', 'P250', 'P500', 'P1000'];
-
-function toPublicUser(user) {
-  const { passwordHash, ...publicUser } = user;
-  return publicUser;
-}
 
 router.get('/me', requireAuth, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.userId } });
@@ -34,7 +30,7 @@ router.put('/me', requireAuth, async (req, res) => {
   if (age !== undefined && (typeof age !== 'number' || age < 0 || age > 120)) {
     return res.status(400).json({ error: 'age must be a realistic number' });
   }
-  if (region !== undefined && (typeof region !== 'string' || !region.trim())) {
+  if (region !== undefined && (typeof region !== 'string' || !region.trim() || region.length > 60)) {
     return res.status(400).json({ error: 'region must be a non-empty string' });
   }
 

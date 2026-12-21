@@ -17,8 +17,13 @@ const { getCycleStart, toISODate } = require('./cycle');
 const prisma = require('./db');
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(cors());
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' });
+  next();
+});
 app.use(express.json());
 
 app.use('/auth', authRoutes);
@@ -31,8 +36,17 @@ app.use('/dm', directMessageRoutes);
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 
+// Les détails d'une erreur restent dans les logs, jamais dans la réponse.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error('[erreur]', err);
+  res.status(status).json({ error: status === 500 ? 'Une erreur est survenue, réessaie dans un instant.' : 'Requête invalide' });
+});
+
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 50 * 1024 });
+app.set('io', io);
 registerChatSockets(io);
 
 scheduleCycleReset();

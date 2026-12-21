@@ -1,5 +1,5 @@
-const jwt = require('jsonwebtoken');
 const prisma = require('../db');
+const { readToken, isTokenCurrent } = require('../security');
 
 async function requireAuth(req, res, next) {
   const header = req.headers.authorization;
@@ -8,17 +8,22 @@ async function requireAuth(req, res, next) {
   }
 
   const token = header.slice('Bearer '.length);
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    payload = readToken(token);
     req.userId = payload.userId;
   } catch {
     return res.status(401).json({ error: 'Invalid or expired token' });
   }
 
   // Joueur banni : seul « mon profil » reste accessible, pour que l'app puisse afficher l'écran de bannissement.
-  const account = await prisma.user.findUnique({ where: { id: req.userId }, select: { isBanned: true } });
+  const account = await prisma.user.findUnique({ where: { id: req.userId }, select: { isBanned: true, tokenVersion: true } });
+  // Compte supprimé, ou mot de passe changé depuis cette connexion.
+  if (!isTokenCurrent(payload, account)) {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
   const readsOwnProfile = req.method === 'GET' && req.baseUrl === '/profile' && req.path === '/me';
-  if (account?.isBanned && !readsOwnProfile) {
+  if (account.isBanned && !readsOwnProfile) {
     return res.status(403).json({ error: 'Compte banni', banned: true });
   }
   next();
