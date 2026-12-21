@@ -124,6 +124,23 @@ model MatchGroup {
   courtBookingVotes CourtBookingVote[]
 }
 
+/// Trace des groupes gardée pour l'admin : les groupes, eux, sont effacés tous les 14 jours.
+/// Même id que le groupe d'origine. Aucun lien vers User, pour que la trace survive aux comptes.
+model MatchHistory {
+  id            String      @id
+  level         Level
+  region        String
+  date          String
+  isDuo         Boolean
+  status        GroupStatus
+  confirmedTime String?
+  courtBooked   Boolean
+  playerNames   String[]
+  createdAt     DateTime
+
+  @@index([date])
+}
+
 model CourtBookingVote {
   id        String     @id @default(uuid())
   group     MatchGroup @relation(fields: [groupId], references: [id])

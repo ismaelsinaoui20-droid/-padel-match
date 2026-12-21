@@ -1,15 +1,23 @@
 const cron = require('node-cron');
 const prisma = require('./db');
+const { archiveGroups } = require('./history');
 const { getCycleStart, toISODate } = require('./cycle');
 
 async function resetCycle() {
-  await prisma.message.deleteMany({});
-  await prisma.timeVote.deleteMany({});
-  await prisma.courtBookingVote.deleteMany({});
-  await prisma.matchGroupMember.deleteMany({});
-  await prisma.matchGroup.deleteMany({});
-  await prisma.duoInvite.deleteMany({});
-  await prisma.user.updateMany({ data: { availableDates: [] } });
+  // Tout ou rien : si l'historique ne peut pas être gardé, aucun groupe n'est effacé.
+  await prisma.$transaction(
+    async (tx) => {
+      await archiveGroups(tx);
+      await tx.message.deleteMany({});
+      await tx.timeVote.deleteMany({});
+      await tx.courtBookingVote.deleteMany({});
+      await tx.matchGroupMember.deleteMany({});
+      await tx.matchGroup.deleteMany({});
+      await tx.duoInvite.deleteMany({});
+      await tx.user.updateMany({ data: { availableDates: [] } });
+    },
+    { timeout: 60000 }
+  );
   console.log('[cron] Cycle reset: availability and groups cleared, accounts kept.');
 }
 

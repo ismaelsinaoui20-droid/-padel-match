@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { GROUP_INCLUDE, addMemberToGroup } = require('../group-helpers');
+const { loadHistory } = require('../history');
 
 const router = express.Router();
 
@@ -22,6 +23,11 @@ router.get('/groups', requireAuth, requireAdmin, async (req, res) => {
     orderBy: { createdAt: 'desc' },
   });
   res.json({ groups: groups.map((g) => ({ ...g, unreadCount: 0 })) });
+});
+
+/** Tous les groupes créés depuis le début, y compris ceux des cycles effacés. */
+router.get('/history', requireAuth, requireAdmin, async (req, res) => {
+  res.json({ matches: await loadHistory() });
 });
 
 router.get('/players', requireAuth, requireAdmin, async (req, res) => {

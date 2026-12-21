@@ -50,6 +50,12 @@ export type MatchGroup = {
   unreadCount: number;
 };
 
+/** Trace d'un groupe, gardée même après la remise à zéro du cycle. */
+export type MatchHistory = Pick<
+  MatchGroup,
+  'id' | 'level' | 'region' | 'date' | 'isDuo' | 'status' | 'confirmedTime' | 'courtBooked'
+> & { playerNames: string[]; createdAt: string };
+
 export type CycleDate = {
   date: string;
   label: string;
@@ -213,6 +219,8 @@ export const api = {
     request<{ count: number }>('/dm/unread-count', { token }),
 
   getAdminGroups: (token: string) => request<{ groups: MatchGroup[] }>('/admin/groups', { token }),
+
+  getAdminHistory: (token: string) => request<{ matches: MatchHistory[] }>('/admin/history', { token }),
 
   getAdminPlayers: (token: string) => request<{ players: User[] }>('/admin/players', { token }),
 

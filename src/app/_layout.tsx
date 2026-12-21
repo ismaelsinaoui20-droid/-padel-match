@@ -59,6 +59,7 @@ export default function RootLayout() {
             <Stack.Screen name="account" options={titled('Mon compte')} />
             <Stack.Screen name="admin" options={titled('Administration')} />
             <Stack.Screen name="admin-groups" options={titled('Tous les groupes')} />
+            <Stack.Screen name="admin-history" options={titled('Bilan des matchs')} />
             <Stack.Screen name="admin-players" options={titled('Tous les joueurs')} />
             <Stack.Screen name="admin-banned" options={titled('Joueurs bannis')} />
             <Stack.Screen name="admin-reports" options={titled('Joueurs signalés')} />
