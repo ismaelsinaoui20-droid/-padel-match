@@ -24,7 +24,7 @@ const FEATURES = [
   { title: 'En binôme si tu veux', text: 'Tu as déjà un partenaire ? Inscrivez-vous ensemble, on cherche les deux autres.' },
   { title: 'Un chat par groupe', text: 'Pour proposer une heure, la valider, et confirmer que le terrain est réservé.' },
   { title: 'Tes joueurs favoris', text: 'Tu gardes ceux avec qui ça a bien marché et tu peux leur écrire en privé.' },
-  { title: 'Un joueur pose problème ?', text: 'Tu le signales, quelqu’un de l’équipe regarde.' },
+  { title: 'Un joueur pose problème ?', text: 'Tu peux le signaler, : quelqu’un de l’équipe regarde ; ou le bloquer : vous ne pouvez plus communiquer ensemble.' },
 ];
 
 const LEVELS = ['P25', 'P50', 'P100', 'P250', 'P500', 'P1000'];
