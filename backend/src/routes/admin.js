@@ -76,6 +76,11 @@ router.post('/players/:playerId/ban', requireAuth, requireAdmin, async (req, res
       where: { id: { in: groupIds }, status: 'FULL' },
       data: { status: 'OPEN' },
     });
+    // Groupe à horaire fixé : il se rouvre pour trouver un remplaçant, sauf si le terrain est déjà réservé.
+    await prisma.matchGroup.updateMany({
+      where: { id: { in: groupIds }, status: 'CONFIRMED', time: { not: null }, courtBooked: false },
+      data: { status: 'OPEN', confirmedTime: null },
+    });
 
     // Supprimer les groupes devenus vides (en cascade)
     const emptyGroups = await prisma.matchGroup.findMany({

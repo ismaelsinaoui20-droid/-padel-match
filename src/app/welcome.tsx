@@ -14,15 +14,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 
 const STEPS = [
-  { n: '1', title: 'Tu t’inscris', text: 'Ton niveau (un petit questionnaire), ta région et les jours où tu peux jouer.' },
-  { n: '2', title: 'On te met dans un groupe', text: 'Quatre joueurs du même niveau et de la même région, pour une date.' },
-  { n: '3', title: 'Vous vous arrangez', text: 'Le chat s’ouvre : vous choisissez l’heure ensemble, puis l’un de vous réserve le terrain.' },
+  { n: '1', title: 'Tu t’inscris', text: 'Ton niveau (un petit questionnaire), ta région, tes jours et tes horaires libres.' },
+  { n: '2', title: 'On te met dans un groupe', text: 'Quatre joueurs du même niveau et de la même région, libres au même horaire.' },
+  { n: '3', title: 'Vous vous arrangez', text: 'Le chat s’ouvre, l’heure est déjà fixée : il ne reste qu’à réserver le terrain.' },
 ];
 
 const FEATURES = [
-  { title: 'Un groupe par date', text: 'Tu coches les jours où tu es dispo, il y a un groupe pour chacun.' },
+  { title: 'Un groupe par horaire', text: 'Tu coches tes jours et tes heures libres. Le premier groupe complet fixe ton match du jour.' },
   { title: 'En binôme si tu veux', text: 'Tu as déjà un partenaire ? Inscrivez-vous ensemble, on cherche les deux autres.' },
-  { title: 'Un chat par groupe', text: 'Pour proposer une heure, la valider, et confirmer que le terrain est réservé.' },
+  { title: 'Un chat par groupe', text: 'Pour vous organiser et confirmer que le terrain est réservé.' },
   { title: 'Tes joueurs favoris', text: 'Tu gardes ceux avec qui ça a bien marché et tu peux leur écrire en privé.' },
   { title: 'Un joueur pose problème ?', text: 'Tu peux le signaler : quelqu’un de l’équipe regarde ; ou le bloquer : vous ne pouvez plus communiquer ensemble.' },
 ];
@@ -230,7 +230,7 @@ export default function Landing() {
             {wide && (
               <Enter active={index === 0} order={5}>
                 <ThemedText themeColor="textSecondary" style={{ maxWidth: 540, fontSize: 17, lineHeight: 27 }}>
-                  Tu nous donnes ton niveau et les jours où tu peux jouer. On te met avec trois joueurs de ton niveau, dans ta région, et vous fixez l’heure dans le chat. Il ne reste qu’à réserver le terrain.
+                  Tu nous donnes ton niveau et les horaires où tu peux jouer. On te met avec trois joueurs de ton niveau, dans ta région, libres à la même heure. Il ne reste qu’à réserver le terrain.
                 </ThemedText>
               </Enter>
             )}
@@ -387,7 +387,7 @@ export default function Landing() {
             </View>
             <Enter active={index === 4} order={3}>
               <ThemedText themeColor="textSecondary" style={{ textAlign: 'center', maxWidth: 480, fontSize: wide ? 17 : 15, lineHeight: wide ? 27 : 23 }}>
-                Ça prend deux minutes : ton niveau, ta région, tes dates.
+                Ça prend deux minutes : ton niveau, ta région, tes horaires.
               </ThemedText>
             </Enter>
             <Enter active={index === 4} order={4}>

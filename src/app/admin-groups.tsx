@@ -15,7 +15,7 @@ import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type MatchGroup } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatDateLabel } from '@/lib/format-date';
+import { formatMatchDate } from '@/lib/format-date';
 import { isMatchPast } from '@/lib/is-past';
 
 function AddPlayerModal({
@@ -155,13 +155,13 @@ function AdminGroupCard({ group, token, onRefresh }: { group: MatchGroup; token:
           <ThemedText type="eyebrow" style={{ color: theme.primary }}>
             {group.level} · {group.region}
           </ThemedText>
-          <ThemedText style={styles.date}>{formatDateLabel(group.date)}</ThemedText>
+          <ThemedText style={styles.date}>{formatMatchDate(group.date, group.confirmedTime ?? group.time)}</ThemedText>
         </View>
         <View style={styles.badges}>
           {done ? (
             <Badge label="Terminé" />
           ) : confirmed ? (
-            <Badge label={`Horaire ${group.confirmedTime}`} tone="primary" />
+            <Badge label="Complet" tone="primary" />
           ) : isFull ? (
             <Badge label="Complet" tone="accent" />
           ) : (
@@ -234,7 +234,7 @@ export default function AdminGroupsScreen() {
   const refresh = useCallback(async () => {
     if (!token) return;
     const res = await api.getAdminGroups(token);
-    setGroups([...res.groups].sort((a, b) => a.date.localeCompare(b.date)));
+    setGroups([...res.groups].sort((a, b) => `${a.date} ${a.time ?? ''}`.localeCompare(`${b.date} ${b.time ?? ''}`)));
     setIsLoading(false);
   }, [token]);
 

@@ -6,21 +6,21 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { MatchGroup } from '@/lib/api';
-import { formatDateLabel } from '@/lib/format-date';
+import { formatMatchDate } from '@/lib/format-date';
 
 const APP_URL = 'https://padel-match-nine.vercel.app';
 
-/** Message prérempli. Pour un groupe : l'ami doit choisir le même niveau, la même ville et la même date. */
+/** Message prérempli. Pour un groupe : l'ami doit choisir le même niveau, la même région, le même jour et le même horaire. */
 function inviteMessage(group?: MatchGroup) {
   if (!group) {
-    return `Je joue au padel avec Padel Match : on choisit son niveau et ses dates, et l'app forme des groupes de 4. Inscris-toi : ${APP_URL}`;
+    return `Je joue au padel avec Padel Match : on choisit son niveau, ses jours et ses horaires, et l'app forme des groupes de 4. Inscris-toi : ${APP_URL}`;
   }
-  const details = `le ${formatDateLabel(group.date)}, niveau ${group.level}, ${group.region}`;
+  const details = `(${formatMatchDate(group.date, group.time)}, niveau ${group.level}, ${group.region})`;
   const missing = 4 - group.members.length;
   if (group.isDuo) {
-    return `On cherche un binôme pour un match de padel ${details}. Inscris-toi sur Padel Match avec ton partenaire, choisissez ce niveau, cette ville et cette date : ${APP_URL}`;
+    return `On cherche un binôme pour un match de padel ${details}. Inscris-toi sur Padel Match avec ton partenaire, choisissez ce niveau, cette région, ce jour et cet horaire : ${APP_URL}`;
   }
-  return `Il manque ${missing} joueur${missing > 1 ? 's' : ''} pour un match de padel ${details}. Inscris-toi sur Padel Match, choisis ce niveau, cette ville et cette date : ${APP_URL}`;
+  return `Il manque ${missing} joueur${missing > 1 ? 's' : ''} pour un match de padel ${details}. Inscris-toi sur Padel Match, choisis ce niveau, cette région, ce jour et cet horaire : ${APP_URL}`;
 }
 
 type Network = {

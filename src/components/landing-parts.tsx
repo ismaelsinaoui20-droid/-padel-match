@@ -183,7 +183,7 @@ export function MiniChatCard() {
   return (
     <View style={[styles.mini, { gap: 8 }]}>
       <View style={[styles.bubble, { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.07)' }]}>
-        <ThemedText type="small">Samedi 18h, ça vous va ?</ThemedText>
+        <ThemedText type="small">Je réserve le terrain ?</ThemedText>
       </View>
       <View style={[styles.bubble, { alignSelf: 'flex-end', backgroundColor: theme.primary }]}>
         <ThemedText type="small" style={{ color: theme.textOnPrimary, fontWeight: '600' }}>

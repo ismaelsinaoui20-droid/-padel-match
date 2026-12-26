@@ -19,8 +19,8 @@ async function readCachedUser(): Promise<User | null> {
 
 /** On ne garde que les champs utiles à l'affichage, jamais un code de réinitialisation. */
 function cacheUser(u: User) {
-  const { id, name, email, age, region, level, availableDates, isAdmin, isBanned, banReason, emailNotifications, emailVerified } = u;
-  const kept: User = { id, name, email, age, region, level, availableDates, isAdmin, isBanned, banReason, emailNotifications, emailVerified };
+  const { id, name, email, age, region, level, availableSlots, isAdmin, isBanned, banReason, emailNotifications, emailVerified } = u;
+  const kept: User = { id, name, email, age, region, level, availableSlots, isAdmin, isBanned, banReason, emailNotifications, emailVerified };
   return storage.setItemAsync(USER_KEY, JSON.stringify(kept)).catch(() => {});
 }
 

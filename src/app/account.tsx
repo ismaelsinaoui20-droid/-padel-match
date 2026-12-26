@@ -101,7 +101,7 @@ export default function AccountScreen() {
             <ThemedView style={styles.switchText}>
               <ThemedText>Notifications par email</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 13 }}>
-                Nouveau message, groupe complet, horaire proposé ou validé.
+                Nouveau message, groupe complet, invitation en binôme.
               </ThemedText>
             </ThemedView>
             <Switch

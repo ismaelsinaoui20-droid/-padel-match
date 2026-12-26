@@ -11,7 +11,7 @@ import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type MatchHistory } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatDateLabel } from '@/lib/format-date';
+import { formatMatchDate } from '@/lib/format-date';
 
 const MONTHS = [
   'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -59,8 +59,7 @@ function MatchRow({ match }: { match: MatchHistory }) {
     <View style={styles.row}>
       <View style={styles.rowTop}>
         <ThemedText style={styles.date}>
-          {formatDateLabel(match.date)}
-          {match.confirmedTime ? ` à ${match.confirmedTime}` : ''}
+          {formatMatchDate(match.date, match.confirmedTime)}
         </ThemedText>
         {match.courtBooked ? (
           <Badge label="Terrain réservé" tone="primary" />
@@ -123,13 +122,12 @@ export default function AdminHistoryScreen() {
             eyebrow="Administration"
             title="Bilan des"
             accent="matchs"
-            subtitle="Tous les groupes créés avec l'app depuis le début, mois par mois."
+            subtitle="Tous les groupes complets formés avec l'app depuis le début, mois par mois."
           />
           {matches && (
             <View style={styles.stats}>
               <Stat label="Terrains réservés" value={countBooked(matches)} highlight />
               <Stat label="Groupes complets" value={matches.filter(isComplete).length} />
-              <Stat label="Groupes créés" value={matches.length} />
             </View>
           )}
           <ThemedText type="small" themeColor="textSecondary">

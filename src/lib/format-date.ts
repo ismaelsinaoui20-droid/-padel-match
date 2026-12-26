@@ -1,3 +1,5 @@
+import { isNightTime } from '@/lib/is-past';
+
 const WEEKDAY_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
 export function formatDateLabel(dateStr: string): string {
@@ -6,6 +8,17 @@ export function formatDateLabel(dateStr: string): string {
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
   return `${weekday} ${day}/${month}`;
+}
+
+/** « Sam 26/12 à 17:00 », ou « Nuit du 26 au 27/12 à 00:30 » pour un match après minuit. */
+export function formatMatchDate(date: string, time: string | null): string {
+  if (!time) return formatDateLabel(date);
+  if (!isNightTime(time)) return `${formatDateLabel(date)} à ${time}`;
+  const next = new Date(`${date}T12:00:00`);
+  next.setDate(next.getDate() + 1);
+  const day = String(next.getDate()).padStart(2, '0');
+  const month = String(next.getMonth() + 1).padStart(2, '0');
+  return `Nuit du ${date.slice(8)} au ${day}/${month} à ${time}`;
 }
 
 /** Heure locale HH:MM d'un horodatage ISO. */

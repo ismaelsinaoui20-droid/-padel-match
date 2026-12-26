@@ -9,41 +9,86 @@ import { Glass } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type CycleDate } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { isNightTime } from '@/lib/is-past';
 
-function toggle<T>(list: T[], value: T): T[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-}
+const PERIODS = [
+  { label: 'Matin', has: (t: string) => t >= '06:00' && t < '12:00' },
+  { label: 'Après-midi', has: (t: string) => t >= '12:00' && t < '18:00' },
+  { label: 'Soir', has: (t: string) => t >= '18:00' },
+  { label: 'Après minuit', has: isNightTime },
+];
+
+/** Les jours cochés, et pour chacun ses horaires. */
+type Choice = Record<string, string[]>;
 
 export default function AvailabilityScreen() {
-  const { token, user, refreshUser } = useAuth();
+  const { token, refreshUser } = useAuth();
   const theme = useTheme();
   const [cycleDates, setCycleDates] = useState<CycleDate[]>([]);
   const [isLoadingCycle, setIsLoadingCycle] = useState(true);
-  const [availableDates, setAvailableDates] = useState<string[]>([]);
+  const [choice, setChoice] = useState<Choice>({});
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!token) return;
-    api.getCycle(token).then((res) => {
-      setCycleDates(res.dates);
-      const validDates = res.dates.map((d) => d.date);
-      setAvailableDates((user?.availableDates ?? []).filter((d) => validDates.includes(d)));
-      setIsLoadingCycle(false);
-    });
+    // Le profil vient du serveur : celui gardé en mémoire peut manquer ou dater au moment où la page s'ouvre.
+    Promise.all([api.getCycle(token), api.getMe(token)])
+      .then(([res, me]) => {
+        // On remet ce que le joueur avait choisi, sans les horaires passés entre-temps.
+        const saved: Choice = {};
+        for (const { date, times } of res.dates) {
+          const mine = times.filter((t) => me.availableSlots.includes(`${date} ${t}`));
+          if (mine.length) saved[date] = mine;
+        }
+        setCycleDates(res.dates);
+        setChoice(saved);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Chargement impossible'))
+      .finally(() => setIsLoadingCycle(false));
   }, [token]);
+
+  const chosenDays = cycleDates.filter((d) => choice[d.date]);
+  const slots = chosenDays.flatMap((d) => choice[d.date].map((t) => `${d.date} ${t}`));
+
+  function toggleDay(date: string) {
+    setError(null);
+    setChoice((prev) => {
+      const { [date]: times, ...rest } = prev;
+      return times ? rest : { ...prev, [date]: [] };
+    });
+  }
+
+  function toggleTime(date: string, time: string) {
+    setError(null);
+    setChoice((prev) => {
+      const times = prev[date] ?? [];
+      return { ...prev, [date]: times.includes(time) ? times.filter((t) => t !== time) : [...times, time] };
+    });
+  }
+
+  /** Met les horaires d'un jour sur tous les autres jours cochés (sauf ceux déjà passés aujourd'hui). */
+  function copyToAll(from: string) {
+    setError(null);
+    setChoice((prev) => Object.fromEntries(chosenDays.map((d) => [d.date, d.times.filter((t) => prev[from].includes(t))])));
+  }
 
   async function handleSubmit() {
     if (!token) return;
-    if (availableDates.length === 0) {
-      setError('Choisis au moins une date de disponibilité');
+    if (chosenDays.length === 0) {
+      setError('Choisis au moins un jour');
+      return;
+    }
+    const missing = chosenDays.find((d) => choice[d.date].length === 0);
+    if (missing) {
+      setError(`Choisis au moins un horaire pour ${missing.label}`);
       return;
     }
 
     setError(null);
     setIsSubmitting(true);
     try {
-      await api.updateProfile(token, { availableDates });
+      await api.updateProfile(token, { availableSlots: slots });
       await refreshUser();
       await api.findMatch(token);
       router.replace('/matching');
@@ -54,15 +99,13 @@ export default function AvailabilityScreen() {
     }
   }
 
-  const count = availableDates.length;
-
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <PageHeader
         eyebrow="Cycle de 2 semaines"
         title="Tes"
         accent="disponibilités"
-        subtitle="Choisis les dates où tu peux jouer. Tout est réinitialisé au début de chaque nouveau cycle de 2 semaines."
+        subtitle="Choisis tes jours, puis toutes les heures où tu peux jouer. Plus tu en coches, plus vite tu trouves un groupe. Tout est réinitialisé au début de chaque nouveau cycle de 2 semaines."
       />
 
       {isLoadingCycle ? (
@@ -72,16 +115,13 @@ export default function AvailabilityScreen() {
       ) : (
         <View style={styles.grid}>
           {cycleDates.map(({ date, label }) => {
-            const selected = availableDates.includes(date);
+            const selected = date in choice;
             return (
               <Pressable
                 key={date}
-                onPress={() => {
-                  setError(null);
-                  setAvailableDates((prev) => toggle(prev, date));
-                }}
+                onPress={() => toggleDay(date)}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected }}
+                aria-checked={selected}
                 style={({ pressed }) => [
                   styles.day,
                   selected && { borderColor: theme.primary, backgroundColor: 'rgba(255,138,61,0.12)' },
@@ -102,9 +142,58 @@ export default function AvailabilityScreen() {
         </View>
       )}
 
+      {chosenDays.map(({ date, label, times }) => (
+        <View key={date} style={styles.dayCard}>
+          <View style={styles.dayCardHead}>
+            <ThemedText style={styles.dayLabel}>{label}</ThemedText>
+            {chosenDays.length > 1 && choice[date].length > 0 && (
+              <Pressable onPress={() => copyToAll(date)} accessibilityRole="button" hitSlop={8}>
+                <ThemedText type="small" style={{ color: theme.primary }}>
+                  Copier sur tous mes jours
+                </ThemedText>
+              </Pressable>
+            )}
+          </View>
+          {PERIODS.map((period) => {
+            const periodTimes = times.filter(period.has);
+            if (!periodTimes.length) return null;
+            return (
+              <View key={period.label} style={{ gap: 6 }}>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.period}>
+                  {period.label}
+                </ThemedText>
+                <View style={styles.times}>
+                  {periodTimes.map((time) => {
+                    const selected = choice[date].includes(time);
+                    return (
+                      <Pressable
+                        key={time}
+                        onPress={() => toggleTime(date, time)}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`${label} à ${time}`}
+                        aria-checked={selected}
+                        style={({ pressed }) => [
+                          styles.time,
+                          selected && { borderColor: theme.primary, backgroundColor: theme.primary },
+                          pressed && { opacity: 0.8 },
+                        ]}
+                      >
+                        <ThemedText style={[styles.timeText, selected && { color: theme.textOnPrimary }]}>{time}</ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ))}
+
       {!isLoadingCycle && (
         <ThemedText themeColor="textSecondary" style={styles.counter}>
-          {count === 0 ? 'Aucune date choisie pour l\'instant.' : `${count} date${count > 1 ? 's' : ''} choisie${count > 1 ? 's' : ''}.`}
+          {slots.length === 0
+            ? "Aucun horaire choisi pour l'instant."
+            : `${slots.length} horaire${slots.length > 1 ? 's' : ''} choisi${slots.length > 1 ? 's' : ''}. Tu joueras au plus un match par jour.`}
         </ThemedText>
       )}
 
@@ -154,6 +243,21 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.25)',
   },
+  dayCard: { gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: Glass.line, backgroundColor: Glass.card },
+  dayCardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  period: { fontSize: 13 },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  time: {
+    minWidth: 72,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Glass.line,
+  },
+  timeText: { fontSize: 16, lineHeight: 20, fontWeight: '500' },
   counter: { paddingHorizontal: 4, fontSize: 14 },
   submit: { marginTop: 4 },
 });

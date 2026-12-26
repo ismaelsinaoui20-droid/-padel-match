@@ -29,7 +29,7 @@ import { useStickToBottom } from '@/hooks/use-stick-to-bottom';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type CourtBookingVote, type MatchGroup, type Message, type TimeVote } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatClock, formatDateLabel } from '@/lib/format-date';
+import { formatClock, formatDateLabel, formatMatchDate } from '@/lib/format-date';
 import { mergeMessages } from '@/lib/merge-messages';
 import { createChatSocket } from '@/lib/socket';
 
@@ -135,7 +135,7 @@ function GroupHeader({ group, currentUserId }: { group: MatchGroup; currentUserI
           <ThemedText type="eyebrow" style={{ color: theme.primary }}>
             {group.level} · {group.region}
           </ThemedText>
-          <ThemedText style={[styles.headerDate, compact && styles.headerDateCompact]}>{formatDateLabel(group.date)}</ThemedText>
+          <ThemedText style={[styles.headerDate, compact && styles.headerDateCompact]}>{formatMatchDate(group.date, group.time)}</ThemedText>
         </View>
         <View style={styles.faces}>
           {group.members.map((m, i) => (
@@ -202,7 +202,7 @@ function ConfirmedBanner({ group }: { group: MatchGroup }) {
     >
       <View style={{ flex: 1, gap: 2 }}>
         <ThemedText style={[styles.confirmedTitle, { color: theme.primary }]}>
-          Match confirmé · {formatDateLabel(group.date)} à {group.confirmedTime}
+          Match confirmé · {formatMatchDate(group.date, group.confirmedTime)}
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.confirmedSubtitle}>
           {group.courtBooked ? 'La discussion est désormais verrouillée.' : "Il ne reste plus qu'à réserver le terrain !"}
@@ -557,7 +557,8 @@ export default function ChatScreen() {
           }}
         />
 
-        {!isTimeConfirmed && group && <TimeProposalBar group={group} currentUserId={user?.id} onPropose={handlePropose} />}
+        {/* Seulement les anciens groupes : les nouveaux ont leur horaire dès le départ. */}
+        {!isTimeConfirmed && group && !group.time && <TimeProposalBar group={group} currentUserId={user?.id} onPropose={handlePropose} />}
 
         {isTimeConfirmed && !group?.courtBooked && group && (
           <CourtBookingBar group={group} currentUserId={user?.id} onConfirm={handleConfirmCourtBooked} />

@@ -54,7 +54,7 @@ export function DuoInviteCard({
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.detail}>
         Niveau {invite.from.level ?? '?'} · {invite.from.region ?? '?'}. Si tu acceptes, vous serez inscrits ensemble pour
-        les dates où vous êtes libres tous les deux. Si tu refuses, rien ne change pour toi.
+        les horaires où vous êtes libres tous les deux. Si tu refuses, rien ne change pour toi.
       </ThemedText>
       {error && (
         <ThemedText themeColor="danger" style={styles.error}>

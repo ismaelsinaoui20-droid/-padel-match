@@ -37,7 +37,10 @@ model User {
   age            Int?
   region         String?
   level          Level?
+  /// Ancien choix par jour, plus utilisé : remplacé par availableSlots.
   availableDates String[] @default([])
+  /// Créneaux où le joueur est libre, par exemple « 2026-12-26 17:00 » (voir src/slots.js).
+  availableSlots String[] @default([])
   isAdmin        Boolean  @default(false)
   isBanned       Boolean  @default(false)
   banReason      String?
@@ -132,6 +135,8 @@ model MatchGroup {
   level         Level
   region        String
   date          String
+  /// Horaire du groupe, fixé dès sa création. Vide pour les groupes créés avant cet ajout.
+  time          String?
   isDuo         Boolean     @default(false)
   status        GroupStatus @default(OPEN)
   confirmedTime String?
@@ -142,6 +147,8 @@ model MatchGroup {
   messages          Message[]
   timeVotes         TimeVote[]
   courtBookingVotes CourtBookingVote[]
+
+  @@index([status, date, time])
 }
 
 /// Trace des groupes gardée pour l'admin : les groupes, eux, sont effacés tous les 14 jours.

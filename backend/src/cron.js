@@ -14,7 +14,7 @@ async function resetCycle() {
       await tx.matchGroupMember.deleteMany({});
       await tx.matchGroup.deleteMany({});
       await tx.duoInvite.deleteMany({});
-      await tx.user.updateMany({ data: { availableDates: [] } });
+      await tx.user.updateMany({ data: { availableDates: [], availableSlots: [] } });
     },
     { timeout: 60000 }
   );

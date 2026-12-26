@@ -16,8 +16,12 @@ function toHistory(group) {
   };
 }
 
+/** Sans les groupes encore ouverts : il y en a un par horaire coché, ils rempliraient le bilan pour rien. */
 async function currentGroups(db) {
-  const groups = await db.matchGroup.findMany({ include: { members: { include: { user: { select: { name: true } } } } } });
+  const groups = await db.matchGroup.findMany({
+    where: { NOT: { status: 'OPEN', time: { not: null } } },
+    include: { members: { include: { user: { select: { name: true } } } } },
+  });
   return groups.map(toHistory);
 }
 

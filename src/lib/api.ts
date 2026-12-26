@@ -9,7 +9,8 @@ export type User = {
   age: number | null;
   region: string | null;
   level: Level | null;
-  availableDates: string[];
+  /** Créneaux où le joueur est libre, par exemple « 2026-12-26 17:00 ». */
+  availableSlots: string[];
   isAdmin: boolean;
   isBanned: boolean;
   banReason: string | null;
@@ -42,6 +43,8 @@ export type MatchGroup = {
   level: Level;
   region: string;
   date: string;
+  /** Horaire du groupe. Vide pour les anciens groupes, qui votent l'heure dans le chat. */
+  time: string | null;
   isDuo: boolean;
   status: 'OPEN' | 'FULL' | 'CONFIRMED';
   confirmedTime: string | null;
@@ -61,6 +64,8 @@ export type MatchHistory = Pick<
 export type CycleDate = {
   date: string;
   label: string;
+  /** Horaires qu'on peut encore choisir ce jour-là. */
+  times: string[];
 };
 
 export type Message = {
@@ -171,7 +176,7 @@ export const api = {
 
   updateProfile: (
     token: string,
-    data: { age?: number; region?: string; level?: Level; availableDates?: string[]; emailNotifications?: boolean }
+    data: { age?: number; region?: string; level?: Level; availableSlots?: string[]; emailNotifications?: boolean }
   ) =>
     request<User>('/profile/me', { method: 'PUT', token, body: data }),
 

@@ -9,7 +9,7 @@
  */
 const prisma = require('./db');
 const { sendEmail } = require('./mailer');
-const { formatDateLabel } = require('./group-helpers');
+const { formatDateLabel, formatMatchDate } = require('./group-helpers');
 
 const APP_URL = (process.env.APP_URL || 'https://padel-match-nine.vercel.app').replace(/\/$/, '');
 
@@ -108,14 +108,16 @@ function notifyGroupFull(groupId) {
     });
     if (!group) return;
 
-    const date = formatDateLabel(group.date);
+    const date = formatMatchDate(group.date, group.time);
     const names = group.members.map((m) => escapeHtml(m.user.name)).join(', ');
     const html = renderEmail({
       title: 'Ton groupe est complet 🎾',
       lines: [
-        `Ton groupe du <b>${date}</b> (niveau ${escapeHtml(group.level)} · ${escapeHtml(group.region)}) a ses 4 joueurs.`,
+        `Ton groupe est complet : <b>${date}</b> (niveau ${escapeHtml(group.level)} · ${escapeHtml(group.region)}).`,
         `Joueurs : ${names}.`,
-        'Il ne reste qu\'à proposer un horaire dans le chat.',
+        group.time
+          ? "L'horaire est déjà fixé : il ne reste qu'à réserver le terrain, puis à le confirmer dans le chat."
+          : "Il ne reste qu'à proposer un horaire dans le chat.",
       ],
       ctaLabel: 'Ouvrir le chat',
       ctaUrl: `${APP_URL}/chat/${groupId}`,
@@ -124,7 +126,7 @@ function notifyGroupFull(groupId) {
     await Promise.all(
       group.members
         .filter((m) => canEmail(m.user) && allow(`full:${groupId}:${m.user.id}`, ONCE_COOLDOWN_MS))
-        .map((m) => deliver(m.user.email, `Ton groupe du ${date} est complet`, html))
+        .map((m) => deliver(m.user.email, `Ton groupe est complet : ${date}`, html))
     );
   });
 }
@@ -275,7 +277,7 @@ function notifyDuoReply(inviteId, accepted) {
       lines: accepted
         ? [
             `Vous êtes inscrits en binôme, <b>${escapeHtml(invite.to.name)}</b> et toi.`,
-            "Vous serez mis dans un groupe dès qu'un autre binôme de même niveau, même région et même date sera inscrit.",
+            "Vous serez mis dans un groupe dès qu'un autre binôme de même niveau, même région et même horaire sera inscrit.",
           ]
         : [`<b>${escapeHtml(invite.to.name)}</b> ne souhaite pas jouer en binôme pour cette fois.`, "Tu peux inviter quelqu'un d'autre."],
       ctaLabel: accepted ? 'Voir mes groupes' : "Inviter quelqu'un d'autre",

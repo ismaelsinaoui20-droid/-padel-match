@@ -14,8 +14,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { UnreadBadge } from '@/components/unread-badge';
 import { api, type DuoInvite, type MatchGroup } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatDateLabel } from '@/lib/format-date';
-import { isExpiredGroup, isMatchPast } from '@/lib/is-past';
+import { formatDateLabel, formatMatchDate } from '@/lib/format-date';
+import { isExpiredGroup, isMatchPast, isNightTime } from '@/lib/is-past';
 
 /** Bulle de discussion dessinée (à la place de l’emoji). */
 function ChatIcon({ color }: { color: string }) {
@@ -46,7 +46,7 @@ function GroupCard({ group }: { group: MatchGroup }) {
       <ThemedView style={styles.cardHeader}>
         <ThemedView style={styles.cardHeaderRow}>
           <ThemedText type="subtitle" style={styles.dayName}>
-            {formatDateLabel(group.date)}
+            {formatMatchDate(group.date, group.confirmedTime ?? group.time)}
           </ThemedText>
           {isDone && (
             <ThemedView style={[styles.doneBadge, { backgroundColor: theme.backgroundSelected }]}>
@@ -88,7 +88,7 @@ function GroupCard({ group }: { group: MatchGroup }) {
       {group.status === 'CONFIRMED' && group.courtBooked ? (
         <Animated.View style={{ opacity, alignItems: 'center', gap: Spacing.two }}>
           <ThemedText style={[styles.celebrate, { color: theme.primary }]}>
-            Match confirmé à {group.confirmedTime}
+            Match confirmé, terrain réservé !
           </ThemedText>
           <Pressable onPress={() => router.push(`/chat/${group.id}`)} style={styles.chatRow}>
             <ThemedView style={styles.chatIconWrap}>
@@ -108,7 +108,7 @@ function GroupCard({ group }: { group: MatchGroup }) {
       ) : group.status === 'CONFIRMED' ? (
         <Animated.View style={{ opacity, alignItems: 'center', gap: Spacing.two }}>
           <ThemedText style={[styles.celebrate, { color: theme.primary }]}>
-            Horaire décidé à {group.confirmedTime} : réservez le terrain !
+            Groupe complet : réservez le terrain !
           </ThemedText>
           <Pressable onPress={() => router.push(`/chat/${group.id}`)} style={styles.chatRow}>
             <ThemedView style={styles.chatIconWrap}>
@@ -158,6 +158,65 @@ function GroupCard({ group }: { group: MatchGroup }) {
   );
 }
 
+const isWaiting = (g: MatchGroup) => g.status === 'OPEN' && g.time !== null;
+
+/** Minutes dans la journée, la nuit (après minuit) venant après le soir. */
+function playOrder(time: string | null) {
+  if (!time) return 0;
+  const [h, m] = time.split(':').map(Number);
+  return (isNightTime(time) ? h + 24 : h) * 60 + m;
+}
+
+/** Les groupes d'un même jour qui attendent encore des joueurs : une ligne par horaire. */
+function WaitingCard({ groups }: { groups: MatchGroup[] }) {
+  const theme = useTheme();
+  const { date, level, region } = groups[0];
+  const fullest = groups.reduce((best, g) => (g.members.length > best.members.length ? g : best));
+
+  return (
+    <Card style={styles.card}>
+      <ThemedView style={styles.cardHeader}>
+        <ThemedText type="subtitle" style={styles.dayName}>
+          {formatDateLabel(date)}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.level}>
+          Niveau {level} · {region}
+        </ThemedText>
+      </ThemedView>
+
+      {groups.map((group) => {
+        const filled = group.members.length;
+        const color = filled === 3 ? theme.accent : theme.primary;
+        return (
+          <ThemedView key={group.id} style={styles.waitingRow}>
+            <ThemedView style={styles.waitingTime}>
+              <ThemedText style={styles.waitingHour}>{group.time}</ThemedText>
+              {isNightTime(group.time!) && (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.waitingNote}>
+                  après minuit
+                </ThemedText>
+              )}
+              {group.isDuo && (
+                <ThemedText type="small" style={[styles.waitingNote, { color: theme.primary }]}>
+                  binôme
+                </ThemedText>
+              )}
+            </ThemedView>
+            <ThemedView style={[styles.barTrack, styles.waitingBar, { backgroundColor: theme.border }]}>
+              <ThemedView style={[styles.barFill, { width: `${(filled / 4) * 100}%`, backgroundColor: color }]} />
+            </ThemedView>
+            <ThemedText type="smallBold" style={{ color: filled === 3 ? theme.accent : theme.textSecondary }}>
+              {filled} / 4
+            </ThemedText>
+          </ThemedView>
+        );
+      })}
+
+      <InviteButton group={fullest} />
+    </Card>
+  );
+}
+
 export default function MatchingScreen() {
   const { token } = useAuth();
   const theme = useTheme();
@@ -202,6 +261,12 @@ export default function MatchingScreen() {
   }, [token]);
 
   const visibleGroups = groups.filter((g) => !isExpiredGroup(g));
+  // Les groupes complets d'abord, chacun sa carte ; ceux qui attendent des joueurs sont réunis par jour.
+  const bySlot = [...visibleGroups].sort((a, b) => a.date.localeCompare(b.date) || playOrder(a.time) - playOrder(b.time));
+  const decidedGroups = bySlot.filter((g) => !isWaiting(g));
+  const waitingDays = [...new Set(bySlot.filter(isWaiting).map((g) => g.date))].map((date) =>
+    bySlot.filter((g) => isWaiting(g) && g.date === date)
+  );
   const hasDuoGroup = visibleGroups.some((g) => g.isDuo);
   const firstInvite = invites[0];
 
@@ -229,7 +294,7 @@ export default function MatchingScreen() {
           Mes <ThemedText type="serif" style={{ color: theme.primary, fontSize: 50, lineHeight: 46 }}>groupes</ThemedText>
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-          Un groupe par date disponible. Le chat s'ouvre dès qu'un groupe atteint 4 joueurs.
+          Un groupe par horaire choisi. Dès que l'un d'eux atteint 4 joueurs, ton match du jour est fixé et le chat s'ouvre.
         </ThemedText>
 
         <ThemedView style={styles.quickLinks}>
@@ -282,8 +347,11 @@ export default function MatchingScreen() {
           </ThemedText>
         )}
 
-        {visibleGroups.map((group) => (
+        {decidedGroups.map((group) => (
           <GroupCard key={group.id} group={group} />
+        ))}
+        {waitingDays.map((day) => (
+          <WaitingCard key={day[0].date} groups={day} />
         ))}
       </ScrollView>
     </ThemedView>
@@ -320,7 +388,7 @@ const styles = StyleSheet.create({
   cardHeader: { alignItems: 'center', gap: Spacing.half },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   doneBadge: { paddingVertical: 2, paddingHorizontal: Spacing.two, borderRadius: 999 },
-  dayName: { fontSize: 26, lineHeight: 30 },
+  dayName: { fontSize: 26, lineHeight: 30, textAlign: 'center', flexShrink: 1 },
   level: { fontSize: 14 },
   levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: Spacing.two },
   inviteBanner: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, padding: Spacing.three, borderRadius: 20, borderWidth: 1 },
@@ -337,8 +405,12 @@ const styles = StyleSheet.create({
   waitingBlock: { alignItems: 'center', gap: Spacing.two, width: '100%' },
   barTrack: { height: 6, borderRadius: 3, width: '100%', overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3 },
-  waitingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
-  celebrate: { fontSize: 18, fontWeight: '800' },
+  waitingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, width: '100%' },
+  waitingTime: { width: 84 },
+  waitingHour: { fontSize: 18, lineHeight: 24, fontWeight: '500' },
+  waitingNote: { fontSize: 12, lineHeight: 16 },
+  waitingBar: { flex: 1, width: undefined },
+  celebrate: { fontSize: 18, fontWeight: '800', textAlign: 'center' },
   chatButton: { minWidth: 200 },
   chatRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   chatIconWrap: { position: 'relative' },
