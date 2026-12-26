@@ -20,7 +20,7 @@ const STEPS = [
 ];
 
 const FEATURES = [
-  { title: 'Un groupe par horaire', text: 'Tu coches tes jours et tes heures libres. Le premier groupe complet fixe ton match du jour.' },
+  { title: 'Un groupe par horaire', text: 'Tu coches tes jours et tes heures libres, il y a un groupe pour chaque heure.' },
   { title: 'En binôme si tu veux', text: 'Tu as déjà un partenaire ? Inscrivez-vous ensemble, on cherche les deux autres.' },
   { title: 'Un chat par groupe', text: 'Pour vous organiser et confirmer que le terrain est réservé.' },
   { title: 'Tes joueurs favoris', text: 'Tu gardes ceux avec qui ça a bien marché et tu peux leur écrire en privé.' },

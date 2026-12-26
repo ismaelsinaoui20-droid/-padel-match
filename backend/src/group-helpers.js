@@ -71,7 +71,7 @@ async function leaveOpenGroups(tx, userId, groups) {
 
 /**
  * Le groupe a ses 4 joueurs. Son horaire est déjà connu : le match est fixé tout de suite, et ses joueurs
- * quittent leurs autres groupes ouverts du même jour (un seul match par jour, comme avant).
+ * quittent leurs autres groupes ouverts à la même heure (seul et en binôme). Les autres horaires restent.
  */
 async function completeGroup(tx, groupId) {
   const group = await tx.matchGroup.findUniqueOrThrow({ where: { id: groupId }, include: { members: true } });
@@ -92,7 +92,7 @@ async function completeGroup(tx, groupId) {
 
   for (const { userId } of group.members) {
     const others = await tx.matchGroup.findMany({
-      where: { id: { not: groupId }, date: group.date, status: 'OPEN', members: { some: { userId } } },
+      where: { id: { not: groupId }, date: group.date, time: group.time, status: 'OPEN', members: { some: { userId } } },
       include: { members: true },
     });
     await leaveOpenGroups(tx, userId, others);
@@ -133,13 +133,14 @@ async function joinSlots({ userIds, level, region, slots, blocked }) {
       await leaveOpenGroups(tx, userIds[0], dropped);
     }
 
-    const busyDates = new Set(mine.filter((g) => g.status !== 'OPEN').map((g) => g.date));
-    const joined = new Set(
+    // Créneaux déjà pris : un match y est fixé, ou on y attend déjà des joueurs.
+    const taken = new Set(
       mine
-        .filter((g) => g.time && g.isDuo === isDuo && userIds.every((id) => g.members.some((m) => m.userId === id)))
+        .filter((g) => g.time)
+        .filter((g) => g.status !== 'OPEN' || (g.isDuo === isDuo && userIds.every((id) => g.members.some((m) => m.userId === id))))
         .map((g) => toSlot(g.date, g.time))
     );
-    const wanted = slots.filter((s) => !busyDates.has(slotDate(s)) && !joined.has(s));
+    const wanted = slots.filter((s) => !taken.has(s));
     if (!wanted.length) return [];
 
     const candidates = await tx.matchGroup.findMany({
@@ -160,20 +161,14 @@ async function joinSlots({ userIds, level, region, slots, blocked }) {
     const newGroups = [];
     const newMembers = [];
     const full = [];
-    const takenDates = new Set();
     for (const slot of wanted) {
-      const date = slotDate(slot);
-      if (takenDates.has(date)) continue;
       const found = candidates.find(
         (g) => toSlot(g.date, g.time) === slot && g.members.length + userIds.length <= MAX_GROUP_SIZE
       );
       const id = found ? found.id : randomUUID();
-      if (!found) newGroups.push({ id, level, region, date, time: slotTime(slot), isDuo });
+      if (!found) newGroups.push({ id, level, region, date: slotDate(slot), time: slotTime(slot), isDuo });
       newMembers.push(...userIds.map((userId) => ({ groupId: id, userId })));
-      if (found && found.members.length + userIds.length === MAX_GROUP_SIZE) {
-        full.push(id);
-        takenDates.add(date);
-      }
+      if (found && found.members.length + userIds.length === MAX_GROUP_SIZE) full.push(id);
     }
 
     await tx.matchGroup.createMany({ data: newGroups });

@@ -294,7 +294,7 @@ export default function MatchingScreen() {
           Mes <ThemedText type="serif" style={{ color: theme.primary, fontSize: 50, lineHeight: 46 }}>groupes</ThemedText>
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-          Un groupe par horaire choisi. Dès que l'un d'eux atteint 4 joueurs, ton match du jour est fixé et le chat s'ouvre.
+          Un groupe par horaire choisi. Dès qu'un groupe atteint 4 joueurs, le match est fixé et son chat s'ouvre.
         </ThemedText>
 
         <ThemedView style={styles.quickLinks}>

@@ -139,7 +139,7 @@ async function registerDuoPair(user, partner, viewerId) {
   const groups = await loadUserGroups(viewerId);
   const together = groups.filter((g) => g.isDuo && !hasStarted(g) && g.members.some((m) => m.userId === (viewerId === user.id ? partner.id : user.id)));
   if (!together.length) {
-    throw new HttpError(400, 'L’un de vous a déjà un match les jours où vous êtes libres tous les deux.');
+    throw new HttpError(400, 'L’un de vous a déjà un match à chacun de vos horaires en commun.');
   }
   return together;
 }

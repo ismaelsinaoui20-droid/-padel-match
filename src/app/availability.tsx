@@ -193,7 +193,7 @@ export default function AvailabilityScreen() {
         <ThemedText themeColor="textSecondary" style={styles.counter}>
           {slots.length === 0
             ? "Aucun horaire choisi pour l'instant."
-            : `${slots.length} horaire${slots.length > 1 ? 's' : ''} choisi${slots.length > 1 ? 's' : ''}. Tu joueras au plus un match par jour.`}
+            : `${slots.length} horaire${slots.length > 1 ? 's' : ''} choisi${slots.length > 1 ? 's' : ''}. Chaque horaire peut te donner un match.`}
         </ThemedText>
       )}
 
