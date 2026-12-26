@@ -59,10 +59,13 @@ export default function VerifyEmailScreen() {
       eyebrow="Inscription"
       title="Confirme ton"
       accent="email"
-      tagline="On t'envoie un code à 6 chiffres, valable 15 minutes. Regarde aussi dans tes spams."
+      tagline="On t'envoie un code à 6 chiffres, valable 15 minutes. Il peut mettre quelques minutes."
     >
       <ThemedText type="small" themeColor="textSecondary">
         Adresse : <NoTranslate>{user.email}</NoTranslate>
+      </ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Rien reçu ? Regarde dans « Spam » ou « Courrier indésirable » (surtout sur Hotmail, Outlook et Yahoo). L'email vient de padelmatch30@gmail.com.
       </ThemedText>
       <TextField
         placeholder="Code à 6 chiffres"

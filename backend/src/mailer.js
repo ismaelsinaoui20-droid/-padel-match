@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const https = require('https');
 
 const SENDER = 'Padel Match <padelmatch30@gmail.com>';
@@ -59,18 +60,49 @@ function cleanHeader(value) {
   return String(value).replace(/[\r\n]+/g, ' ').trim();
 }
 
-/** Message email complet (RFC 2822) : sujet encodé en UTF-8, corps HTML en base64 pour garder les accents. */
+const base64Lines = (text) => Buffer.from(text, 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n');
+
+/** Version texte d'un email HTML. */
+function htmlToText(html) {
+  return html
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gs, '$2 : $1')
+    .replace(/<\/(p|div|h\d)>/g, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/**
+ * Message email complet (RFC 2822) : sujet encodé en UTF-8, textes en base64 pour garder les accents.
+ * Il contient une version texte ET une version HTML : les anti-spams (Hotmail, Yahoo...) se méfient du HTML seul.
+ */
 function buildRawMessage({ to, subject, html }) {
-  const body = Buffer.from(html, 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n');
+  const boundary = `padel-${randomUUID()}`;
+  const part = (type, content) => [
+    `--${boundary}`,
+    `Content-Type: ${type}; charset=utf-8`,
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Lines(content),
+  ];
   return [
     `From: ${SENDER}`,
     `To: ${cleanHeader(to)}`,
     `Subject: =?UTF-8?B?${Buffer.from(cleanHeader(subject), 'utf8').toString('base64')}?=`,
     'MIME-Version: 1.0',
-    'Content-Type: text/html; charset=utf-8',
-    'Content-Transfer-Encoding: base64',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',
-    body,
+    ...part('text/plain', htmlToText(html)),
+    ...part('text/html', html),
+    `--${boundary}--`,
+    '',
   ].join('\r\n');
 }
 
@@ -121,12 +153,12 @@ function sendCodeEmail({ to, subject, intro, code }) {
 
 function sendPasswordResetEmail(to, code) {
   const intro = 'Tu as demandé à réinitialiser ton mot de passe.';
-  return sendCodeEmail({ to, code, intro, subject: 'Code de réinitialisation de mot de passe' });
+  return sendCodeEmail({ to, code, intro, subject: `Padel Match : ton code est ${code}` });
 }
 
 function sendVerificationEmail(to, code) {
   const intro = 'Bienvenue ! Confirme ton adresse email pour terminer ton inscription.';
-  return sendCodeEmail({ to, code, intro, subject: 'Confirme ton adresse email' });
+  return sendCodeEmail({ to, code, intro, subject: `Padel Match : ton code est ${code}` });
 }
 
 module.exports = { sendEmail, sendPasswordResetEmail, sendVerificationEmail, buildRawMessage };
