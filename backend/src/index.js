@@ -13,6 +13,7 @@ const adminRoutes = require('./routes/admin');
 const { router: directMessageRoutes } = require('./routes/direct-messages');
 const { registerChatSockets } = require('./sockets/chat');
 const { scheduleCycleReset, resetCycle } = require('./cron');
+const { scheduleCancellations } = require('./cancel-late');
 const { getCycleStart, toISODate } = require('./cycle');
 const prisma = require('./db');
 
@@ -71,4 +72,5 @@ const port = process.env.PORT || 4000;
 server.listen(port, async () => {
   console.log(`padel-match backend listening on port ${port}`);
   await checkCycleOnStartup();
+  scheduleCancellations();
 });

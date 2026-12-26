@@ -16,10 +16,10 @@ function toHistory(group) {
   };
 }
 
-/** Sans les groupes encore ouverts : il y en a un par horaire coché, ils rempliraient le bilan pour rien. */
+/** Sans les groupes encore ouverts ni annulés : il y en a un par horaire coché, ils rempliraient le bilan pour rien. */
 async function currentGroups(db) {
   const groups = await db.matchGroup.findMany({
-    where: { NOT: { status: 'OPEN', time: { not: null } } },
+    where: { NOT: { status: { in: ['OPEN', 'CANCELLED'] }, time: { not: null } } },
     include: { members: { include: { user: { select: { name: true } } } } },
   });
   return groups.map(toHistory);

@@ -5,6 +5,7 @@ const { getUpcomingCycleDates } = require('../cycle');
 const { timesFor, getUpcomingSlots, hasStarted } = require('../slots');
 const { GROUP_INCLUDE, formatDateLabel, joinSlots } = require('../group-helpers');
 const { notifyDuoInvite, notifyDuoReply } = require('../notifications');
+const { cancelLateGroups } = require('../cancel-late');
 const { limiter } = require('../security');
 const { blockedIds, isBlocked } = require('../blocks');
 
@@ -35,7 +36,7 @@ async function loadUserGroups(userId) {
   return Promise.all(
     memberships.map(async (m) => {
       // Le chat n'ouvre qu'à 4 joueurs : rien à compter avant (un joueur peut avoir des dizaines de groupes ouverts).
-      const unreadCount = m.group.status === 'OPEN' ? 0 : await countUnread(m.groupId, userId, m.lastReadAt);
+      const unreadCount = ['OPEN', 'CANCELLED'].includes(m.group.status) ? 0 : await countUnread(m.groupId, userId, m.lastReadAt);
       return { ...m.group, unreadCount };
     })
   );
@@ -48,8 +49,8 @@ router.get('/cycle', requireAuth, async (req, res) => {
 });
 
 router.get('/status', requireAuth, async (req, res) => {
-  const groups = await loadUserGroups(req.userId);
-  res.json({ groups });
+  await cancelLateGroups();
+  res.json({ groups: await loadUserGroups(req.userId) });
 });
 
 /** Créneaux d'un joueur qui sont encore à venir. */
@@ -66,7 +67,7 @@ router.post('/find', requireAuth, async (req, res) => {
   }
 
   // Un binôme dont le match est passé n'est plus affiché : il ne bloque plus la recherche solo.
-  const duoGroups = await prisma.matchGroup.findMany({ where: { isDuo: true, members: { some: { userId: user.id } } } });
+  const duoGroups = await prisma.matchGroup.findMany({ where: { isDuo: true, status: { not: 'CANCELLED' }, members: { some: { userId: user.id } } } });
   if (duoGroups.some((g) => !hasStarted(g))) {
     return res.status(400).json({ error: 'Tu es déjà inscrit en binôme, la recherche solo est désactivée' });
   }
@@ -137,7 +138,7 @@ async function registerDuoPair(user, partner, viewerId) {
   });
 
   const groups = await loadUserGroups(viewerId);
-  const together = groups.filter((g) => g.isDuo && !hasStarted(g) && g.members.some((m) => m.userId === (viewerId === user.id ? partner.id : user.id)));
+  const together = groups.filter((g) => g.isDuo && g.status !== 'CANCELLED' && !hasStarted(g) && g.members.some((m) => m.userId === (viewerId === user.id ? partner.id : user.id)));
   if (!together.length) {
     throw new HttpError(400, 'L’un de vous a déjà un match à chacun de vos horaires en commun.');
   }

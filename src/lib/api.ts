@@ -46,7 +46,7 @@ export type MatchGroup = {
   /** Horaire du groupe. Vide pour les anciens groupes, qui votent l'heure dans le chat. */
   time: string | null;
   isDuo: boolean;
-  status: 'OPEN' | 'FULL' | 'CONFIRMED';
+  status: 'OPEN' | 'FULL' | 'CONFIRMED' | 'CANCELLED';
   confirmedTime: string | null;
   courtBooked: boolean;
   members: MatchGroupMember[];

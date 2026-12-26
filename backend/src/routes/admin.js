@@ -4,6 +4,8 @@ const prisma = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { GROUP_INCLUDE, addMemberToGroup } = require('../group-helpers');
 const { loadHistory } = require('../history');
+const { hasStarted } = require('../slots');
+const { cancelLateGroups } = require('../cancel-late');
 const { toPublicUser, registrationError } = require('../security');
 
 const router = express.Router();
@@ -76,9 +78,12 @@ router.post('/players/:playerId/ban', requireAuth, requireAdmin, async (req, res
       where: { id: { in: groupIds }, status: 'FULL' },
       data: { status: 'OPEN' },
     });
-    // Groupe à horaire fixé : il se rouvre pour trouver un remplaçant, sauf si le terrain est déjà réservé.
-    await prisma.matchGroup.updateMany({
+    // Match fixé mais pas encore joué : il se rouvre pour trouver un remplaçant, sauf si le terrain est déjà réservé.
+    const fixed = await prisma.matchGroup.findMany({
       where: { id: { in: groupIds }, status: 'CONFIRMED', time: { not: null }, courtBooked: false },
+    });
+    await prisma.matchGroup.updateMany({
+      where: { id: { in: fixed.filter((g) => !hasStarted(g)).map((g) => g.id) } },
       data: { status: 'OPEN', confirmedTime: null },
     });
 
@@ -96,6 +101,8 @@ router.post('/players/:playerId/ban', requireAuth, requireAdmin, async (req, res
     }
   }
 
+  // À moins d'une heure du match, il n'est plus temps de trouver un remplaçant.
+  cancelLateGroups().catch((err) => console.error('[annulation]', err));
   res.json({ ok: true });
 });
 
@@ -134,7 +141,7 @@ router.post('/groups/:groupId/add-player', requireAuth, requireAdmin, async (req
   try {
     await addMemberToGroup(groupId, player.id);
   } catch (e) {
-    return res.status(400).json({ error: 'Ce groupe est déjà complet (4 joueurs maximum)' });
+    return res.status(400).json({ error: group.status === 'CANCELLED' ? 'Cette partie est annulée' : 'Ce groupe est déjà complet (4 joueurs maximum)' });
   }
 
   const updatedGroup = await prisma.matchGroup.findUnique({ where: { id: groupId }, include: GROUP_INCLUDE });

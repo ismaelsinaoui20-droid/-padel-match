@@ -145,6 +145,7 @@ function AdminGroupCard({ group, token, onRefresh }: { group: MatchGroup; token:
   const [showAddPlayer, setShowAddPlayer] = useState(false);
   const filled = group.members.length;
   const isFull = filled >= 4;
+  const cancelled = group.status === 'CANCELLED';
   const confirmed = group.status === 'CONFIRMED';
   const done = confirmed && isMatchPast(group.date, group.confirmedTime);
 
@@ -158,7 +159,9 @@ function AdminGroupCard({ group, token, onRefresh }: { group: MatchGroup; token:
           <ThemedText style={styles.date}>{formatMatchDate(group.date, group.confirmedTime ?? group.time)}</ThemedText>
         </View>
         <View style={styles.badges}>
-          {done ? (
+          {cancelled ? (
+            <Badge label="Partie annulée" tone="danger" />
+          ) : done ? (
             <Badge label="Terminé" />
           ) : confirmed ? (
             <Badge label="Complet" tone="primary" />
@@ -204,10 +207,10 @@ function AdminGroupCard({ group, token, onRefresh }: { group: MatchGroup; token:
 
       <View style={styles.actions}>
         <PrimaryButton
-          label={isFull ? 'Groupe complet' : 'Ajouter un joueur'}
+          label={cancelled ? 'Partie annulée' : isFull ? 'Groupe complet' : 'Ajouter un joueur'}
           variant="outline"
           onPress={() => setShowAddPlayer(true)}
-          disabled={isFull}
+          disabled={isFull || cancelled}
           style={styles.action}
         />
         <PrimaryButton label="Voir le chat" onPress={() => router.push(`/chat/${group.id}`)} style={styles.action} />

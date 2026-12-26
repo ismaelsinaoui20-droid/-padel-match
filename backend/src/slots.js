@@ -21,10 +21,15 @@ function startOf(date, time) {
   return start;
 }
 
-/** Horaires encore possibles pour une date : ni déjà passés, ni après la remise à zéro du cycle. */
+/** Une heure avant le début : un groupe encore incomplet à ce moment est annulé. */
+function cancelMoment(date, time) {
+  return new Date(startOf(date, time).getTime() - 60 * 60 * 1000);
+}
+
+/** Horaires encore possibles pour une date : ni à moins d'une heure, ni après la remise à zéro du cycle. */
 function timesFor(date, now = new Date()) {
   const lastDate = getCycleDates(now).dates.at(-1);
-  return TIMES.filter((time) => startOf(date, time) > now && !(date === lastDate && isNight(time)));
+  return TIMES.filter((time) => cancelMoment(date, time) > now && !(date === lastDate && isNight(time)));
 }
 
 /** Tous les créneaux qu'un joueur peut choisir en ce moment. */
@@ -37,4 +42,4 @@ function hasStarted(group, now = new Date()) {
   return startOf(group.date, group.confirmedTime ?? group.time ?? '23:59') <= now;
 }
 
-module.exports = { TIMES, isNight, toSlot, slotDate, slotTime, timesFor, getUpcomingSlots, hasStarted };
+module.exports = { TIMES, isNight, toSlot, slotDate, slotTime, timesFor, getUpcomingSlots, cancelMoment, hasStarted };

@@ -158,7 +158,8 @@ function GroupCard({ group }: { group: MatchGroup }) {
   );
 }
 
-const isWaiting = (g: MatchGroup) => g.status === 'OPEN' && g.time !== null;
+/** Ni complet ni fixé : le groupe attend des joueurs, ou il a été annulé faute de joueurs. */
+const isWaiting = (g: MatchGroup) => (g.status === 'OPEN' || g.status === 'CANCELLED') && g.time !== null;
 
 /** Minutes dans la journée, la nuit (après minuit) venant après le soir. */
 function playOrder(time: string | null) {
@@ -171,7 +172,8 @@ function playOrder(time: string | null) {
 function WaitingCard({ groups }: { groups: MatchGroup[] }) {
   const theme = useTheme();
   const { date, level, region } = groups[0];
-  const fullest = groups.reduce((best, g) => (g.members.length > best.members.length ? g : best));
+  const open = groups.filter((g) => g.status === 'OPEN');
+  const fullest = open.sort((a, b) => b.members.length - a.members.length)[0];
 
   return (
     <Card style={styles.card}>
@@ -202,17 +204,30 @@ function WaitingCard({ groups }: { groups: MatchGroup[] }) {
                 </ThemedText>
               )}
             </ThemedView>
-            <ThemedView style={[styles.barTrack, styles.waitingBar, { backgroundColor: theme.border }]}>
-              <ThemedView style={[styles.barFill, { width: `${(filled / 4) * 100}%`, backgroundColor: color }]} />
-            </ThemedView>
-            <ThemedText type="smallBold" style={{ color: filled === 3 ? theme.accent : theme.textSecondary }}>
-              {filled} / 4
-            </ThemedText>
+            {group.status === 'CANCELLED' ? (
+              <ThemedView style={styles.cancelled}>
+                <ThemedText type="smallBold" themeColor="danger">
+                  Partie annulée
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.waitingNote}>
+                  Il manquait {4 - filled} joueur{4 - filled > 1 ? 's' : ''} 1h avant.
+                </ThemedText>
+              </ThemedView>
+            ) : (
+              <>
+                <ThemedView style={[styles.barTrack, styles.waitingBar, { backgroundColor: theme.border }]}>
+                  <ThemedView style={[styles.barFill, { width: `${(filled / 4) * 100}%`, backgroundColor: color }]} />
+                </ThemedView>
+                <ThemedText type="smallBold" style={{ color: filled === 3 ? theme.accent : theme.textSecondary }}>
+                  {filled} / 4
+                </ThemedText>
+              </>
+            )}
           </ThemedView>
         );
       })}
 
-      <InviteButton group={fullest} />
+      {fullest && <InviteButton group={fullest} />}
     </Card>
   );
 }
@@ -294,7 +309,7 @@ export default function MatchingScreen() {
           Mes <ThemedText type="serif" style={{ color: theme.primary, fontSize: 50, lineHeight: 46 }}>groupes</ThemedText>
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-          Un groupe par horaire choisi. Dès qu'un groupe atteint 4 joueurs, le match est fixé et son chat s'ouvre.
+          Un groupe par horaire choisi. Dès qu'un groupe atteint 4 joueurs, le match est fixé et son chat s'ouvre. S'il manque quelqu'un 1h avant, la partie est annulée.
         </ThemedText>
 
         <ThemedView style={styles.quickLinks}>
@@ -409,6 +424,7 @@ const styles = StyleSheet.create({
   waitingTime: { width: 84 },
   waitingHour: { fontSize: 18, lineHeight: 24, fontWeight: '500' },
   waitingNote: { fontSize: 12, lineHeight: 16 },
+  cancelled: { flex: 1 },
   waitingBar: { flex: 1, width: undefined },
   celebrate: { fontSize: 18, fontWeight: '800', textAlign: 'center' },
   chatButton: { minWidth: 200 },

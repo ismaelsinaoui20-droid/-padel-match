@@ -1,5 +1,5 @@
 /**
- * Emails de notification : nouveau message, groupe complet, horaire proposé, horaire validé.
+ * Emails de notification : nouveau message, groupe complet, partie annulée, horaire proposé, horaire validé.
  *
  * Règles pour ne pas noyer les joueurs :
  *  - pas d'email à quelqu'un qui a déjà le chat ouvert (il voit le message en direct) ;
@@ -127,6 +127,36 @@ function notifyGroupFull(groupId) {
       group.members
         .filter((m) => canEmail(m.user) && allow(`full:${groupId}:${m.user.id}`, ONCE_COOLDOWN_MS))
         .map((m) => deliver(m.user.email, `Ton groupe est complet : ${date}`, html))
+    );
+  });
+}
+
+/** Il manquait des joueurs une heure avant : la partie est annulée. */
+function notifyMatchCancelled(groupId) {
+  return safely('partie annulée', async () => {
+    const group = await prisma.matchGroup.findUnique({
+      where: { id: groupId },
+      include: { members: { include: { user: { select: USER_SELECT } } } },
+    });
+    if (!group) return;
+
+    const date = formatMatchDate(group.date, group.time);
+    const missing = 4 - group.members.length;
+    const html = renderEmail({
+      title: 'Partie annulée',
+      lines: [
+        `Ta partie est annulée : <b>${date}</b> (niveau ${escapeHtml(group.level)} · ${escapeHtml(group.region)}).`,
+        `Il manquait encore ${missing} joueur${missing > 1 ? 's' : ''} une heure avant le début.`,
+        'Tes autres horaires ne changent pas. Tu peux aussi en choisir de nouveaux.',
+      ],
+      ctaLabel: "Choisir d'autres horaires",
+      ctaUrl: `${APP_URL}/availability`,
+    });
+
+    await Promise.all(
+      group.members
+        .filter((m) => canEmail(m.user) && allow(`cancel:${groupId}:${m.user.id}`, ONCE_COOLDOWN_MS))
+        .map((m) => deliver(m.user.email, `Partie annulée : ${date}`, html))
     );
   });
 }
@@ -295,6 +325,7 @@ module.exports = {
   notifyDuoInvite,
   notifyDuoReply,
   notifyGroupFull,
+  notifyMatchCancelled,
   notifyGroupMessage,
   notifyTimeProposed,
   notifyMatchConfirmed,

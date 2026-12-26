@@ -104,6 +104,7 @@ async function addMemberToGroup(groupId, userId) {
   const becameFull = await withGroupsLocked(async (tx) => {
     const group = await tx.matchGroup.findUniqueOrThrow({ where: { id: groupId }, include: { members: true } });
     if (group.members.some((m) => m.userId === userId)) return false;
+    if (group.status === 'CANCELLED') throw new Error('Group is cancelled');
     if (group.members.length >= MAX_GROUP_SIZE) throw new Error('Group is already full');
 
     await tx.matchGroupMember.create({ data: { groupId, userId } });
@@ -180,4 +181,4 @@ async function joinSlots({ userIds, level, region, slots, blocked }) {
   completed.forEach(notifyGroupFullLater);
 }
 
-module.exports = { MAX_GROUP_SIZE, GROUP_INCLUDE, formatDateLabel, formatMatchDate, addMemberToGroup, joinSlots };
+module.exports = { MAX_GROUP_SIZE, GROUP_INCLUDE, formatDateLabel, formatMatchDate, withGroupsLocked, addMemberToGroup, joinSlots };

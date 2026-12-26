@@ -3,7 +3,7 @@ import type { MatchGroup } from '@/lib/api';
 /** Avant 6h, l'horaire appartient à la nuit qui suit le jour choisi. */
 export const isNightTime = (time: string) => time < '06:00';
 
-/** Un groupe disparaît de « Mes groupes » : complet, à la fin du jour ; pas encore complet, dès que son horaire est passé. */
+/** Un groupe disparaît de « Mes groupes » : complet, à la fin du jour ; annulé, à la fin du jour aussi ; pas encore complet, dès que son horaire est passé. */
 export function isExpiredGroup(group: Pick<MatchGroup, 'date' | 'time' | 'status'>): boolean {
   if (group.time && (group.status === 'OPEN' || isNightTime(group.time))) return isMatchPast(group.date, group.time);
   return isMatchPast(group.date, '23:59');

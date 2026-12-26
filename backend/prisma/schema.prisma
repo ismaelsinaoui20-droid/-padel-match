@@ -27,6 +27,8 @@ enum GroupStatus {
   OPEN
   FULL
   CONFIRMED
+  /// Pas complet une heure avant le début (voir src/cancel-late.js).
+  CANCELLED
 }
 
 model User {
